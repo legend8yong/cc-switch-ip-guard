@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CC Switch IP Guard</title>
+<title>HTTPS 域名选路助手</title>
 <style>
   :root {
     --bg:#0b1016; --bg2:#101722; --card:#141c26; --card2:#18212d; --line:#243244; --line2:#2f4157;
@@ -155,7 +155,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
       </div>
       <div>
-        <h1>CC Switch IP Guard <span class="ver" id="ver">v?</span></h1>
+        <h1>HTTPS 域名选路助手 <span class="ver" id="ver">v?</span></h1>
       </div>
     </div>
     <div class="steps" id="summary"></div>
@@ -284,7 +284,7 @@ function renderMain(st) {
                      : '<span class="pill bad"><i class="dot"></i>当前探测无效（保留使用中）</span>')
             : '') +
           (d.manual ? '<span class="pill warn">手动固定</span>' : '<span class="pill acc">自动选路</span>') +
-          (d.active ? '<span class="pill acc">CC Switch 正在使用</span>' : '<span class="pill">备用地址</span>') +
+          (d.active ? '<span class="pill acc">当前配置正在使用</span>' : '<span class="pill">备用地址</span>') +
         '</div>' +
         '<div class="hero-sub">固定时间：' + esc(sinceTxt) + ' &nbsp;·&nbsp; 最近检测：' + esc(st.updatedAt ? ago(new Date(st.updatedAt).getTime()) : '-') +
           (d.pinnedIp ? '<br>hosts 条目：<code>' + esc(d.pinnedIp) + ' ' + esc(host) + '</code>' : '') + '</div>' +

@@ -1,10 +1,12 @@
-# CC Switch IP Guard
+# HTTPS 域名选路助手
+
+**HTTPS Host Selector** 是独立开发的 Windows 工具，与 CC Switch 项目、Anthropic 和 OpenAI 没有隶属或赞助关系，也未获其官方背书。文中的第三方名称仅用于说明兼容性。
 
 > **仅限非商业使用，禁止商用。** 允许个人非商业使用、学习和研究。企业内部业务、商业产品集成和收费服务均不在授权范围内。详见[非商业使用许可](LICENSE.txt)。
 
 Windows 上的 HTTPS 域名监控工具。一个域名解析出多个 IPv4 地址时，它会比较各个地址的 TLS 握手表现，将可用地址写入本机 `hosts`。换网后重新检测，当前地址失效时自动切换。
 
-**[下载最新版](https://github.com/legend8yong/cc-switch-ip-guard/releases/latest)** · [配置说明](docs/configuration.md) · [版本记录](CHANGELOG.md) · [参与开发](CONTRIBUTING.md) · [English](README.en.md)
+**[下载最新版](https://github.com/legend8yong/https-host-selector/releases/latest)** · [配置说明](docs/configuration.md) · [版本记录](CHANGELOG.md) · [参与开发](CONTRIBUTING.md) · [English](README.en.md)
 
 ![Windows 桌面界面示例。左侧选择域名，右侧显示当前 IP、握手耗时和候选地址](docs/desktop.png)
 
@@ -12,12 +14,12 @@ Windows 上的 HTTPS 域名监控工具。一个域名解析出多个 IPv4 地�
 
 ## 开始使用
 
-在 [Releases](https://github.com/legend8yong/cc-switch-ip-guard/releases/latest) 的 **Assets** 中选一个文件。面向 Windows 10/11 x64，已包含运行时，无需安装 Node.js。修改系统 `hosts` 需要管理员权限。
+在 [Releases](https://github.com/legend8yong/https-host-selector/releases/latest) 的 **Assets** 中选一个文件。面向 Windows 10/11 x64，已包含运行时，无需安装 Node.js。修改系统 `hosts` 需要管理员权限。
 
 | 下载文件 | 适用场景 | 第一步 |
 | --- | --- | --- |
-| `CCSwitchIpGuard-Setup-*.exe` | 长期使用 | 运行安装程序，选择安装目录和自启选项 |
-| `CCSwitchIpGuard-*-portable.zip` | 先试用，或在首次运行前配置域名 | 解压至独立目录，双击 `CCSwitchIpGuard.exe` |
+| `HTTPSHostSelector-Setup-*.exe` | 长期使用 | 运行安装程序，选择安装目录和自启选项 |
+| `HTTPSHostSelector-*-portable.zip` | 先试用，或在首次运行前配置域名 | 解压至独立目录，双击 `CCSwitchIpGuard.exe` |
 | `SHA256SUMS.txt` | 核对下载是否完整 | 在 PowerShell 运行 `Get-FileHash .\文件名 -Algorithm SHA256`，对比对应行 |
 
 **首次启动前请留意**，默认会从 CC Switch、Claude Code 和 Codex 的本地配置中发现域名，符合条件的域名会自动启用。默认会使用系统及公共 DNS，并向目标发起不带 API 密钥的 HTTPS 检测。只想监控指定服务时，建议先按下方方法配置便携版。
@@ -50,6 +52,8 @@ Windows 上的 HTTPS 域名监控工具。一个域名解析出多个 IPv4 地�
 - 只支持 IPv4 候选和 TLS 服务。使用远端 DNS 的代理可能忽略本机 `hosts`。网络必须能直连目标才能选出可用地址。
 
 ## 暂停、升级与卸载
+
+从 v1.8.1 升级时请选择原安装目录。为兼容旧版，程序文件、安装目录、计划任务和 hosts 标记保留原有内部名称。旧桌面快捷方式仍可使用。
 
 | 想做什么 | 操作 |
 | --- | --- |

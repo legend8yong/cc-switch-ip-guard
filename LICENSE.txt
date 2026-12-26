@@ -1,5 +1,5 @@
-CC Switch IP Guard 非商业使用许可
-CC Switch IP Guard Non-Commercial License
+HTTPS 域名选路助手 非商业使用许可
+HTTPS Host Selector Non-Commercial License
 
 版权所有 (c) 2026 CC Switch IP Guard。保留所有未明确授予的权利。
 本许可自项目 v1.8.1 起适用于附有本许可的源代码、文档、安装包和便携版中由本项目权利人享有权利的部分。

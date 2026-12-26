@@ -1,14 +1,14 @@
-﻿# CC Switch IP Guard - 发布打包脚本（v1.8.1，普通用户可打包）
+﻿# HTTPS 域名选路助手 - 发布打包脚本（v1.8.2，普通用户可打包）
 #   1) 生成应用图标 app.ico
 #   2) 编译原生界面 CCSwitchIpGuardUi.exe（带图标）
 #   3) Node SEA 打包守护主程序 CCSwitchIpGuard.exe
 #   4) 编译 Uninstall.exe（安装态卸载器）与 Setup 安装程序（内嵌全部组件）
-#   5) 产出 dist\CCSwitchIpGuard-Setup-1.8.1.exe 与 dist\CCSwitchIpGuard-1.8.1-portable.zip
+#   5) 产出 dist\HTTPSHostSelector-Setup-1.8.2.exe 与 dist\HTTPSHostSelector-1.8.2-portable.zip
 # 日志写入同目录 release-build.log
 $ErrorActionPreference = 'Stop'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $logFile = Join-Path $dir 'release-build.log'
-$ver = '1.8.1'
+$ver = '1.8.2'
 
 function Log($msg) {
   $line = "$(Get-Date -Format o)  $msg"
@@ -119,7 +119,7 @@ try {
   $ErrorActionPreference = 'Stop'
   $verOut = (& (Join-Path $stage 'CCSwitchIpGuard.exe') --version 2>&1 | Out-String).Trim()
   Log "new guard exe: $verOut"
-  if ($verOut.Trim() -ne "cc-switch-ip-guard $ver") { throw "SEA 打包版本校验失败: $verOut" }
+  if ($verOut.Trim() -ne "https-host-selector $ver") { throw "SEA 打包版本校验失败: $verOut" }
   Pop-Location
   $guardBuilt = Join-Path $stage 'CCSwitchIpGuard.exe'
   Log "SEA 打包完成: $((Get-Item $guardBuilt).Length) 字节"
@@ -145,7 +145,7 @@ try {
   Log "卸载器编译完成: $((Get-Item $unOut).Length) 字节"
 
   # ---------- 6) 便携 zip ----------
-  $portableDir = Join-Path $rel "CCSwitchIpGuard-$ver-portable"
+  $portableDir = Join-Path $rel "HTTPSHostSelector-$ver-portable"
   Remove-Item $portableDir -Recurse -Force -ErrorAction SilentlyContinue
   New-Item -ItemType Directory -Path $portableDir -Force | Out-Null
   $ErrorActionPreference = 'Stop'
@@ -156,14 +156,14 @@ try {
   Copy-Item (Join-Path $dir 'dashboard.cmd') $portableDir -Force -ErrorAction SilentlyContinue
   Copy-Item (Join-Path $dir 'status.cmd') $portableDir -Force -ErrorAction SilentlyContinue
   Copy-Item (Join-Path $dir 'CHANGELOG.md') $portableDir -Force
-  $zip = Join-Path $rel "CCSwitchIpGuard-$ver-portable.zip"
+  $zip = Join-Path $rel "HTTPSHostSelector-$ver-portable.zip"
   Remove-Item $zip -Force -ErrorAction SilentlyContinue
   Compress-Archive -Path (Join-Path $portableDir '*') -DestinationPath $zip -CompressionLevel Optimal
   if (-not (Test-Path $zip)) { throw "便携 zip 未生成" }
   Log "便携包: $zip ($((Get-Item $zip).Length) 字节)"
 
   # ---------- 7) Setup 安装程序（内嵌组件） ----------
-  $setupOut = Join-Path $rel "CCSwitchIpGuard-Setup-$ver.exe"
+  $setupOut = Join-Path $rel "HTTPSHostSelector-Setup-$ver.exe"
   Remove-Item $setupOut -Force -ErrorAction SilentlyContinue
   $resArgs = @(
     "/resource:$stg\CCSwitchIpGuard.exe,payload.guard.exe",

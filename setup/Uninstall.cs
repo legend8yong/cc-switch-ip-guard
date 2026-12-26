@@ -1,4 +1,4 @@
-// CC Switch IP Guard - 卸载程序（需管理员权限；支持 /S 静默卸载）
+// HTTPS 域名选路助手 - 卸载程序（需管理员权限；支持 /S 静默卸载）
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -90,32 +90,28 @@ namespace CCGuardSetup
         }
         public static void DeleteShortcuts()
         {
-            try
+            foreach (string title in new[] { "HTTPS 域名选路助手", "CC Switch IP Guard" })
             {
-                string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-                string lnk = Path.Combine(desk, "CC Switch IP Guard.lnk");
-                if (File.Exists(lnk)) File.Delete(lnk);
+                foreach (var folder in new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.CommonDesktopDirectory,
+                                              Environment.SpecialFolder.Programs, Environment.SpecialFolder.CommonPrograms })
+                {
+                    try
+                    {
+                        string root = Environment.GetFolderPath(folder);
+                        if (String.IsNullOrEmpty(root)) continue;
+                        bool menu = folder == Environment.SpecialFolder.Programs || folder == Environment.SpecialFolder.CommonPrograms;
+                        string dir = menu ? Path.Combine(root, title) : root;
+                        if (!Directory.Exists(dir)) continue;
+                        File.Delete(Path.Combine(dir, title + ".lnk"));
+                        if (menu)
+                        {
+                            File.Delete(Path.Combine(dir, "卸载 " + title + ".lnk"));
+                            if (Directory.GetFileSystemEntries(dir).Length == 0) Directory.Delete(dir);
+                        }
+                    }
+                    catch (Exception) { }
+                }
             }
-            catch (Exception) { }
-            try
-            {
-                string sm = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "CC Switch IP Guard");
-                if (Directory.Exists(sm)) Directory.Delete(sm, true);
-            }
-            catch (Exception) { }
-            try
-            {
-                string pubDesk = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
-                string lnk2 = Path.Combine(pubDesk, "CC Switch IP Guard.lnk");
-                if (File.Exists(lnk2)) File.Delete(lnk2);
-            }
-            catch (Exception) { }
-            try
-            {
-                string pubSm = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "CC Switch IP Guard");
-                if (Directory.Exists(pubSm)) Directory.Delete(pubSm, true);
-            }
-            catch (Exception) { }
         }
     }
 
@@ -129,7 +125,7 @@ namespace CCGuardSetup
         public UninstallForm(string dir, bool silent)
         {
             this.dir = dir; this.silent = silent;
-            Text = "卸载 CC Switch IP Guard";
+            Text = "卸载 HTTPS 域名选路助手";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false; StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(500, 236);
@@ -137,7 +133,7 @@ namespace CCGuardSetup
             Font = new Font("Microsoft YaHei UI", 9f);
 
             Label t = new Label();
-            t.Text = "卸载 CC Switch IP Guard";
+            t.Text = "卸载 HTTPS 域名选路助手";
             t.Font = new Font("Microsoft YaHei UI", 13f, FontStyle.Bold);
             t.ForeColor = Color.FromArgb(0x24, 0x22, 0x1E);
             t.AutoSize = true; t.Location = new Point(22, 18);
@@ -187,7 +183,7 @@ namespace CCGuardSetup
             if (!silent)
             {
                 status.Text = "卸载完成。";
-                MessageBox.Show(this, "CC Switch IP Guard 已卸载。\n\n程序文件将在窗口关闭后自动删除。", "卸载完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "HTTPS 域名选路助手 已卸载。\n\n程序文件将在窗口关闭后自动删除。", "卸载完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             // 延迟删除安装目录（当前 exe 正从该目录运行，需等本进程退出）
             string tmp = Path.GetTempPath();

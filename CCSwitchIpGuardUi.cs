@@ -1,4 +1,4 @@
-// CC Switch IP Guard - 原生 Windows 界面（WinForms，GDI+ 自绘，浅色简约风，非网页）
+// HTTPS 域名选路助手 - 原生 Windows 界面（WinForms，GDI+ 自绘，浅色简约风，非网页）
 // 编译：csc /target:winexe /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /out:CCSwitchIpGuardUi.exe CCSwitchIpGuardUi.cs
 using System;
 using System.Collections.Generic;
@@ -980,8 +980,8 @@ class Hit
                 pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round; pen.LineJoin = LineJoin.Round;
                 g.DrawLines(pen, new PointF[] { new PointF(24.5f, 31f), new PointF(28.8f, 35.4f), new PointF(36.5f, 26f) });
             }
-            Gfx.T(g, "CC Switch IP Guard", fTitle, P.Txt, 53f, 9f);
-            float tw = 53f + Gfx.TW(g, "CC Switch IP Guard", fTitle);
+            Gfx.T(g, "HTTPS 域名选路助手", fTitle, P.Txt, 53f, 9f);
+            float tw = 53f + Gfx.TW(g, "HTTPS 域名选路助手", fTitle);
             string ver = "v" + (st != null && !string.IsNullOrEmpty(st.version) ? st.version : "?");
             Gfx.FillRoundBorder(g, new RectangleF(tw + 8f, 15f, Gfx.TW(g, ver, fTag) + 14f, 18f), 9f, P.Panel, P.Line, 1f);
             Gfx.T(g, ver, fTag, P.Dim, tw + 15f, 16.5f);
@@ -1198,7 +1198,7 @@ class Hit
             cardA.Location = Pt(24, 82); cardA.Size = S(572, 150);
             Controls.Add(cardA);
 
-            cbAuto = MakeCheck(cardA, "登录 Windows 时自动启动 CC Switch IP Guard", 20, 14);
+            cbAuto = MakeCheck(cardA, "登录 Windows 时自动启动 HTTPS 域名选路助手", 20, 14);
             rbTask = MakeRadio(cardA, "计划任务（推荐）：最高权限静默启动，写 hosts 不弹 UAC", 40, 46);
             rbRun = MakeRadio(cardA, "当前用户登录启动（注册表 Run）：写 hosts 时会请求管理员权限", 40, 74);
             Label hintA = new Label();
@@ -1232,7 +1232,7 @@ class Hit
             Controls.Add(cardC);
 
             lblAbout = new Label();
-            lblAbout.Text = "CC Switch IP Guard";
+            lblAbout.Text = "HTTPS 域名选路助手";
             lblAbout.Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold);
             lblAbout.ForeColor = P.Txt; lblAbout.BackColor = P.Panel; lblAbout.AutoSize = true;
             lblAbout.Location = Pt(20, 14);
@@ -1340,7 +1340,7 @@ class Hit
                 cbAuto.Checked = auto;
                 rbRun.Checked = runMode; rbTask.Checked = !runMode;
                 rbTask.Enabled = rbRun.Enabled = auto;
-                lblAbout.Text = "CC Switch IP Guard  v" + (data.version ?? "?");
+                lblAbout.Text = "HTTPS 域名选路助手  v" + (data.version ?? "?");
                 lblStatus.Text = "守护状态：在线" + (data.elevated ? " · 管理员权限" : " · 只读模式（无管理员权限）")
                     + "\r\n安装目录：" + (data.dir ?? "-");
                 btnSave.Enabled = true;
@@ -1391,7 +1391,7 @@ class Hit
             catch (Exception ex)
             {
                 Cursor = Cursors.Default;
-                MessageBox.Show(this, "保存失败：" + ex.Message, "CC Switch IP Guard", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "保存失败：" + ex.Message, "HTTPS 域名选路助手", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
     }
@@ -1444,7 +1444,7 @@ class Hit
                 string h = tb.Text.Trim().ToLowerInvariant();
                 h = h.Replace("https://", "").Replace("http://", "");
                 int slash = h.IndexOf('/'); if (slash >= 0) h = h.Substring(0, slash);
-                if (h.Length == 0) { MessageBox.Show(this, "请输入域名", "CC Switch IP Guard", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                if (h.Length == 0) { MessageBox.Show(this, "请输入域名", "HTTPS 域名选路助手", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
                 Host = h;
                 DialogResult = DialogResult.OK;
             };
@@ -1485,7 +1485,7 @@ class Hit
 
         public MainForm()
         {
-            Text = "CC Switch IP Guard";
+            Text = "HTTPS 域名选路助手";
             AutoScaleMode = AutoScaleMode.None;
             BackColor = P.Bg;
             ClientSize = new Size(1200, 840);
@@ -1544,7 +1544,7 @@ class Hit
                 trayMenu.Items.Add("完全退出（停止守护并清理 hosts）", null, delegate { ExitAll(); });
                 tray = new NotifyIcon();
                 tray.Icon = appIcon;
-                tray.Text = "CC Switch IP Guard";
+                tray.Text = "HTTPS 域名选路助手";
                 tray.ContextMenuStrip = trayMenu;
                 tray.Visible = true;
                 tray.DoubleClick += delegate { ShowFromTray(); };
@@ -1598,7 +1598,7 @@ class Hit
                 if (!trayTipShown)
                 {
                     trayTipShown = true;
-                    try { tray.ShowBalloonTip(2500, "CC Switch IP Guard", "已最小化到系统托盘，后台继续守护。双击托盘图标可重新打开。", ToolTipIcon.Info); }
+                    try { tray.ShowBalloonTip(2500, "HTTPS 域名选路助手", "已最小化到系统托盘，后台继续守护。双击托盘图标可重新打开。", ToolTipIcon.Info); }
                     catch (Exception) { }
                 }
                 return;
@@ -1636,7 +1636,7 @@ class Hit
                         paused = s.paused;
                         if (pauseItem != null) pauseItem.Text = paused ? "恢复守护" : "暂停守护";
                         if (checkItem != null) checkItem.Enabled = !paused;
-                        if (tray != null) tray.Text = paused ? "CC Switch IP Guard（已暂停）" : "CC Switch IP Guard";
+                        if (tray != null) tray.Text = paused ? "HTTPS 域名选路助手（已暂停）" : "HTTPS 域名选路助手";
                         board.SetState(s, null);
                     }
                     catch (Exception ex) { board.SetState(null, "状态解析失败：" + ex.Message); }
@@ -1700,7 +1700,7 @@ class Hit
 
         void DoRemove(string host)
         {
-            DialogResult r = MessageBox.Show(this, "从监控列表移除 " + host + "？（同时会从 hosts 移除它的固定映射）", "CC Switch IP Guard", MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
+            DialogResult r = MessageBox.Show(this, "从监控列表移除 " + host + "？（同时会从 hosts 移除它的固定映射）", "HTTPS 域名选路助手", MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
             if (r != DialogResult.OK) return;
             PostAction("/api/domains/remove", "{\"host\":" + js.Serialize(host) + "}", "移除失败", false);
         }
@@ -1714,7 +1714,7 @@ class Hit
             }
         }
 
-        void ShowErr(string msg) { MessageBox.Show(this, msg, "CC Switch IP Guard", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        void ShowErr(string msg) { MessageBox.Show(this, msg, "HTTPS 域名选路助手", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
     static class Program

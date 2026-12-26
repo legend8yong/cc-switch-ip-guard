@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * cc-switch-ip-guard
+ * HTTPS Host Selector
  * ------------------
  * 实时监测 CC Switch / Claude Code / Codex 配置里用到的 API 域名，
  * 对每个域名解析全部候选 IP 并做 TLS 健康探测，把最稳的 IP 自动写入 hosts。
@@ -28,7 +28,7 @@ const DIR = (() => {
   } catch (_) {}
   return path.dirname(process.execPath);
 })();
-const VERSION = '1.8.1';
+const VERSION = '1.8.2';
 const ARGS = new Set(process.argv.slice(1).map((a) => String(a).toLowerCase()));
 let IS_SEA = false;
 try { IS_SEA = require('node:sea').isSea(); } catch (_) {}
@@ -86,7 +86,7 @@ function relaunchElevated() {
 }
 
 if (ARGS.has('--version') || ARGS.has('-v')) {
-  console.log(`cc-switch-ip-guard ${VERSION}`);
+  console.log(`https-host-selector ${VERSION}`);
   process.exit(0);
 }
 const STATE_FILE = path.join(DIR, 'guard-state.json');
@@ -386,7 +386,7 @@ function dohLookup(ep, host) {
     const timer = setTimeout(() => finish([]), 1800);
     try {
       s = tls.connect({ host: ep.ip, port: 443, servername: ep.sni, rejectUnauthorized: true }, () => {
-        s.write(`GET ${ep.path(host)} HTTP/1.1\r\nHost: ${ep.sni}\r\nAccept: application/dns-json\r\nUser-Agent: cc-switch-ip-guard\r\nConnection: close\r\n\r\n`);
+        s.write(`GET ${ep.path(host)} HTTP/1.1\r\nHost: ${ep.sni}\r\nAccept: application/dns-json\r\nUser-Agent: https-host-selector\r\nConnection: close\r\n\r\n`);
       });
       s.on('data', (d) => { buf += d.toString('utf8'); });
       s.on('end', () => {

@@ -1,8 +1,10 @@
-# CC Switch IP Guard
+# HTTPS Host Selector
+
+An independent Windows utility, unaffiliated with and not endorsed by the CC Switch project, Anthropic or OpenAI. Third-party names describe compatibility only. Existing executable names, scheduled task identifiers and hosts markers are retained for upgrades.
 
 > **Non-commercial use only.** This includes personal study and non-commercial research. Internal business use, integration into commercial products and paid services are prohibited under the [license](LICENSE.txt).
 
-[简体中文](README.md) · [Download for Windows](https://github.com/legend8yong/cc-switch-ip-guard/releases/latest) · [Changelog](CHANGELOG.md)
+[简体中文](README.md) · [Download for Windows](https://github.com/legend8yong/https-host-selector/releases/latest) · [Changelog](CHANGELOG.md)
 
 When a hostname has multiple IPv4 addresses, IP Guard tests TLS handshakes, checks the certificate against the hostname and ranks candidates by latency, jitter and failures. It maintains a marked section of the Windows hosts file. The desktop interface is in Chinese.
 

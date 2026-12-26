@@ -1,6 +1,6 @@
 # 参与开发
 
-欢迎通过 [Issues](https://github.com/legend8yong/cc-switch-ip-guard/issues) 描述问题或提出需求。请提供 Windows 版本、项目版本、安装方式和可复现步骤。用示例域名替换真实服务，不要提交密钥、数据库、原始日志或个人配置。本项目仅限非商业使用。提交代码前请阅读[非商业使用许可](LICENSE.txt)，并确认你有权按照该许可提供改动。
+欢迎通过 [Issues](https://github.com/legend8yong/https-host-selector/issues) 描述问题或提出需求。请提供 Windows 版本、项目版本、安装方式和可复现步骤。用示例域名替换真实服务，不要提交密钥、数据库、原始日志或个人配置。本项目仅限非商业使用。提交代码前请阅读[非商业使用许可](LICENSE.txt)，并确认你有权按照该许可提供改动。
 
 ## 在 Windows 上验证
 

@@ -3,7 +3,7 @@ $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $sf = Join-Path $dir 'guard-state.json'
 if (-not (Test-Path $sf)) { Write-Host '还没有状态文件：守护进程可能未运行'; exit 0 }
 $st = Get-Content $sf -Raw -Encoding UTF8 | ConvertFrom-Json
-Write-Host ("CC Switch IP Guard v{0}  上次更新: {1}  管理员权限: {2}" -f $st.version, $st.updatedAt, $st.elevated)
+Write-Host ("HTTPS 域名选路助手 v{0}  上次更新: {1}  管理员权限: {2}" -f $st.version, $st.updatedAt, $st.elevated)
 foreach ($p in $st.domains.PSObject.Properties) {
   $d = $p.Value
   $pin = if ($d.pinnedIp) { "$($d.pinnedIp) ($($d.pinnedMs)ms)" } else { '未固定' }

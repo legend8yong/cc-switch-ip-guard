@@ -1,4 +1,4 @@
-﻿# 以管理员身份注册计划任务：登录时以最高权限启动 CC Switch IP Guard
+﻿# 以管理员身份注册计划任务：登录时以最高权限启动 HTTPS 域名选路助手
 $ErrorActionPreference = 'Stop'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $vbs = Join-Path $dir 'run-hidden.vbs'
@@ -20,7 +20,7 @@ $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\wscript.exe
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -StartWhenAvailable
-Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'CC Switch IP Guard - 监控 HTTPS 域名并自动更新 hosts 里的 IP' -Force | Out-Null
+Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'HTTPS 域名选路助手 - 监控 HTTPS 域名并自动更新 hosts 里的 IP' -Force | Out-Null
 
 Start-ScheduledTask -TaskName $taskName
 Start-Sleep -Seconds 8

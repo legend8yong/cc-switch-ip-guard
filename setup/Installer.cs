@@ -1,4 +1,4 @@
-// CC Switch IP Guard - 安装程序（需管理员权限；支持 /S 静默安装、/DIR=<路径>、/NOUI）
+// HTTPS 域名选路助手 - 安装程序（需管理员权限；支持 /S 静默安装、/DIR=<路径>、/NOUI）
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -14,7 +14,7 @@ namespace CCGuardSetup
 {
     static class InstallerCore
     {
-        public const string Version = "1.8.1";
+        public const string Version = "1.8.2";
         public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\CCSwitchIpGuard";
 
         public static string DefaultDir()
@@ -71,21 +71,21 @@ namespace CCGuardSetup
         {
             string ui = Path.Combine(dir, "CCSwitchIpGuardUi.exe");
             string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            CreateShortcut(Path.Combine(desk, "CC Switch IP Guard.lnk"), ui, dir, "CC Switch IP Guard");
-            string sm = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "CC Switch IP Guard");
+            CreateShortcut(Path.Combine(desk, "HTTPS 域名选路助手.lnk"), ui, dir, "HTTPS 域名选路助手");
+            string sm = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "HTTPS 域名选路助手");
             Directory.CreateDirectory(sm);
-            CreateShortcut(Path.Combine(sm, "CC Switch IP Guard.lnk"), ui, dir, "CC Switch IP Guard");
+            CreateShortcut(Path.Combine(sm, "HTTPS 域名选路助手.lnk"), ui, dir, "HTTPS 域名选路助手");
             string un = Path.Combine(dir, "Uninstall.exe");
-            if (File.Exists(un)) CreateShortcut(Path.Combine(sm, "卸载 CC Switch IP Guard.lnk"), un, dir, "卸载 CC Switch IP Guard");
+            if (File.Exists(un)) CreateShortcut(Path.Combine(sm, "卸载 HTTPS 域名选路助手.lnk"), un, dir, "卸载 HTTPS 域名选路助手");
         }
 
         public static void WriteUninstallRegistry(string dir)
         {
             using (RegistryKey k = Registry.LocalMachine.CreateSubKey(UninstallKey))
             {
-                k.SetValue("DisplayName", "CC Switch IP Guard");
+                k.SetValue("DisplayName", "HTTPS 域名选路助手");
                 k.SetValue("DisplayVersion", Version);
-                k.SetValue("Publisher", "CC Switch IP Guard");
+                k.SetValue("Publisher", "legend8yong");
                 k.SetValue("InstallLocation", dir);
                 k.SetValue("DisplayIcon", Path.Combine(dir, "CCSwitchIpGuardUi.exe"));
                 k.SetValue("UninstallString", "\"" + Path.Combine(dir, "Uninstall.exe") + "\"");
@@ -161,7 +161,7 @@ namespace CCGuardSetup
         public InstallerForm(bool silent, string silentDir)
         {
             this.silent = silent; this.silentDir = silentDir;
-            Text = "安装 CC Switch IP Guard";
+            Text = "安装 HTTPS 域名选路助手";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false; StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(600, 412);
@@ -169,7 +169,7 @@ namespace CCGuardSetup
             Font = new Font("Microsoft YaHei UI", 9f);
 
             Label t = new Label();
-            t.Text = "安装 CC Switch IP Guard";
+            t.Text = "安装 HTTPS 域名选路助手";
             t.Font = new Font("Microsoft YaHei UI", 14f, FontStyle.Bold);
             t.ForeColor = Color.FromArgb(0x24, 0x22, 0x1E);
             t.AutoSize = true; t.Location = new Point(26, 20);
@@ -229,14 +229,14 @@ namespace CCGuardSetup
             Controls.Add(cbDesktop);
 
             cbLaunch = new CheckBox();
-            cbLaunch.Text = "安装完成后启动 CC Switch IP Guard";
+            cbLaunch.Text = "安装完成后启动 HTTPS 域名选路助手";
             cbLaunch.AutoSize = true; cbLaunch.Checked = true;
             cbLaunch.ForeColor = Color.FromArgb(0x24, 0x22, 0x1E); cbLaunch.BackColor = Color.FromArgb(0xF6, 0xF5, 0xF2);
             cbLaunch.Location = new Point(28, 236);
             Controls.Add(cbLaunch);
 
             Label note = new Label();
-            note.Text = "仅限非商业使用，禁止商用。许可条款见安装目录中的 LICENSE.txt。\r\n安装需要管理员权限。已有 config.json 和 domains.json 会保留。";
+            note.Text = "独立第三方工具，仅限非商业使用。许可条款见 LICENSE.txt。\r\n安装需要管理员权限。已有 config.json 和 domains.json 会保留。";
             note.ForeColor = Color.FromArgb(0x55, 0x50, 0x48);
             note.Font = new Font("Microsoft YaHei UI", 8.5f);
             note.Location = new Point(28, 274); note.Size = new Size(548, 42);
@@ -268,20 +268,20 @@ namespace CCGuardSetup
         void StartInstall()
         {
             string dir = txtDir.Text.Trim();
-            if (dir.Length == 0) { MessageBox.Show(this, "请填写安装位置。", "CC Switch IP Guard", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
-            try { dir = Path.GetFullPath(dir); } catch (Exception) { MessageBox.Show(this, "安装位置无效。", "CC Switch IP Guard", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            if (dir.Length == 0) { MessageBox.Show(this, "请填写安装位置。", "HTTPS 域名选路助手", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            try { dir = Path.GetFullPath(dir); } catch (Exception) { MessageBox.Show(this, "安装位置无效。", "HTTPS 域名选路助手", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             btnInstall.Enabled = false; btnCancel.Enabled = false; txtDir.Enabled = false;
             try
             {
                 InstallerCore.Install(dir, cbAuto.Checked, cbDesktop.Checked, cbLaunch.Checked, delegate (string s) { lblStatus.Text = s; Application.DoEvents(); });
-                MessageBox.Show(this, "CC Switch IP Guard 已成功安装到：\n" + dir + "\n\n后台守护已启动，桌面快捷方式可直接打开界面；右上角“设置”可管理开机自启与检测周期。", "安装完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "HTTPS 域名选路助手 已成功安装到：\n" + dir + "\n\n后台守护已启动，桌面快捷方式可直接打开界面；右上角“设置”可管理开机自启与检测周期。", "安装完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Close();
             }
             catch (Exception ex)
             {
                 lblStatus.Text = "安装失败：" + ex.Message;
                 btnInstall.Enabled = true; btnCancel.Enabled = true; txtDir.Enabled = true;
-                MessageBox.Show(this, "安装失败：\n" + ex.Message, "CC Switch IP Guard", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, "安装失败：\n" + ex.Message, "HTTPS 域名选路助手", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }
