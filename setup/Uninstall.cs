@@ -56,6 +56,8 @@ namespace CCGuardSetup
         }
         public static string StripBlocks(string original)
         {
+            if (original.StartsWith("\u00ef\u00bb\u00bf", StringComparison.Ordinal))
+                return original.Substring(0,3) + StripBlocks(original.Substring(3));
             StringBuilder output = new StringBuilder();
             bool inside = false;
             foreach (System.Text.RegularExpressions.Match match in

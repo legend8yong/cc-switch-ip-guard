@@ -23,6 +23,11 @@ async function tests() {
   const block = CFG.blockStart+'\r\n192.0.2.1 example.test\r\n'+CFG.blockEnd+'\n';
   assert.equal(stripGuardBlocks(keep+block+keep+block),keep+keep);
   assert.equal(stripGuardBlocks(keep),keep);
+  const bom = '\xef\xbb\xbf';
+  assert.equal(stripGuardBlocks(bom+block+keep),bom+keep);
+  assert.equal(planHosts(bom+block+keep,{}).text,bom+keep);
+  assert.equal(planHosts(bom+block+keep,{'example.test':'192.0.2.1'}).text,bom+block+keep);
+  assert.throws(()=>planHosts(bom+block+CFG.blockStart,{}));
   assert.throws(()=>stripGuardBlocks(keep+CFG.blockStart+'\n'+keep));
   assert.throws(()=>stripGuardBlocks(block+CFG.blockEnd));
   const other = keep + '192.0.2.42 local.test API.TEST # keep both\n';

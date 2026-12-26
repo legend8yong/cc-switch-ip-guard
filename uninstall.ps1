@@ -19,8 +19,14 @@ $ErrorActionPreference = 'Stop'
 $raw = [Text.Encoding]::GetEncoding(28591)
 $original = $raw.GetString([IO.File]::ReadAllBytes($hostsPath))
 $out = New-Object Text.StringBuilder
+$bom = $raw.GetString([byte[]](239,187,191))
+$body = $original
+if ($body.StartsWith($bom, [StringComparison]::Ordinal)) {
+  [void]$out.Append($bom)
+  $body = $body.Substring(3)
+}
 $inBlock = $false
-foreach ($line in [regex]::Matches($original, '[^\n]*\n|[^\n]+$')) {
+foreach ($line in [regex]::Matches($body, '[^\n]*\n|[^\n]+$')) {
   $t = $line.Value.Trim()
   if ($t -eq $start) {
     if ($inBlock) { throw 'hosts 标记重复，已取消清理' }

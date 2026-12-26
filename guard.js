@@ -568,6 +568,12 @@ function choosePin(host) {
 // ---------------- hosts 维护 ----------------
 // Preserve existing mappings, including aliases and comments, byte for byte.
 function planHosts(original, pins) {
+  // hosts is read as latin1 to preserve arbitrary bytes. Keep the UTF-8 BOM outside the block.
+  if (original.startsWith('\xef\xbb\xbf')) {
+    const plan = planHosts(original.slice(3),pins);
+    plan.text = original.slice(0,3) + plan.text;
+    return plan;
+  }
   const clean = stripGuardBlocks(original);
   const occupied = new Set();
   for (const line of clean.split('\n')) {
@@ -1184,6 +1190,7 @@ function setAutostart(enabled, mode) {
 
 // Preserve bytes, line endings and mappings outside our own marked blocks.
 function stripGuardBlocks(text) {
+  if (text.startsWith('\xef\xbb\xbf')) return text.slice(0,3) + stripGuardBlocks(text.slice(3));
   let inside = false, result = '';
   for (const line of text.match(/[^\n]*\n|[^\n]+$/g) || []) {
     if (line.trim() === CFG.blockStart) {
