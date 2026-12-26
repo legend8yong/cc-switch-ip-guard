@@ -105,7 +105,7 @@ async function tests() {
   if(live){
     const current=await readNetwork();
     assert(current && current.servers.length);
-    console.log('Network snapshot OK:',current.servers.length,'IPv4 DNS servers');
+    console.log('Network snapshot OK:',current.servers.length,'DNS servers');
     assert(isManagedHost(target), 'Please specify a valid, non-excluded hostname');
     const proxy=proxyFor(target,require('node:process').env,current.proxy);
     const actual = await require('node:dns').promises.lookup(target,{family:4});
@@ -124,6 +124,45 @@ async function tests() {
     checkHttp=original;
   }
   CFG.apiDiagnostics=false;
+  {
+    const v6 = '2001:db8::1234';
+    const origQuery = queryRecords, origV6 = hasIPv6;
+    const savedDns = DNS_SERVERS, savedSys = SYS_DNS;
+    SYS_DNS = [old]; DNS_SERVERS = [next];
+    hasIPv6 = () => true;
+    queryRecords = async (srv,h,f) => srv===old ? (f===4?[old]:[]) : (f===6?[v6]:[next]);
+    await expandPool(host,2);
+    assert(pool.get(host).has(v6));
+    assert(!baselines.get(host).has(v6));
+    const table=getHealth(host);
+    table.set(old,{ok:true,ms:50,score:50});
+    table.set(v6,{ok:true,ms:30,score:30});
+    assert.equal(smartChoice(host,choosePin(host)),null);
+    table.get(old).score=300; table.get(old).ms=300;
+    assert.equal(smartChoice(host,choosePin(host)),null);
+    assert.equal(smartChoice(host,choosePin(host)).ip,v6);
+    pinned.set(host,{ip:v6});
+    assert(planHosts(keep,{[host]:v6}).text.includes(v6+' '+host));
+    table.get(old).score=40; table.get(old).ms=40;
+    assert(smartChoice(host,choosePin(host)));
+    assert(smartChoice(host,choosePin(host)));
+    assert.equal(smartChoice(host,choosePin(host)),null);
+    pinned.clear();
+    table.get(old).ok=false;
+    assert.equal(smartChoice(host,choosePin(host)),null);
+    assert.equal(smartChoice(host,choosePin(host)).ip,v6);
+    table.get(v6).ok=false;
+    assert.equal(smartChoice(host,choosePin(host)),null);
+    hasIPv6=()=>false;
+    await expandPool(host,2);
+    assert(!pool.get(host).has(v6));
+    restoreCache([{key:keyA,hosts:{[host]:{time:now,ips:[v6]}}}],now);
+    assert.equal(networkCache.get(keyA).get(host).ips[0],v6);
+    networkCache.clear();pool.clear();health.clear();decisions.clear();baselines.clear();
+    queryRecords=origQuery;hasIPv6=origV6;DNS_SERVERS=savedDns;SYS_DNS=savedSys;
+    console.log('PASS: dual stack, system baseline, takeover, recovery, IPv6 cache and fallback');
+  }
+  CFG.smartMode=false;
   let writes=[], probes=[], chosen=old;
   collectDomains=()=>new Map([[host,{enabled:true}]]);
   saveState=()=>{};
@@ -163,5 +202,31 @@ async function tests() {
   rememberHealthy(host,new Map(Array.from({length:15},(_,i)=>[i,{ok:true,ms:15-i}])),Date.now());
   assert.equal(recent.get(host).ips.length,8);
   assert.equal(recent.get(host).ips[0],14);
+  CFG.smartMode=true;
+  const dualIp='2001:db8::7';
+  expandPool=async h=>{pool.set(h,new Set([old,dualIp]));baselines.set(h,new Set([old]));};
+  let baselineOK=false;
+  tlsProbe=async ip=>({ok:ip===dualIp || baselineOK, ms:10});
+  async function check(expected) {
+    await tick();
+    assert.equal(writes.pop(),expected);
+    assert.equal(state.domains[host].pinnedIp,expected);
+  }
+  health.clear();
+  await check(undefined);
+  assert(state.domains[host].systemRoute);
+  await check(dualIp);
+  baselineOK=true;
+  await check(dualIp);
+  await check(dualIp);
+  await check(undefined);
+  await check(undefined);
+  await check(undefined);
+  manualPins.set(host,dualIp);
+  await check(dualIp);
+  assert(state.domains[host].manual);
+  manualPins.clear();
+  await check(undefined);
+  console.log('PASS: smart mode end-to-end, manual IPv6 pin and release');
   console.log('PASS: switch, DNS outage, stale tick, revalidation, failure, expiry, limit');
 }

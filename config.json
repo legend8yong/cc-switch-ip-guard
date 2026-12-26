@@ -1,4 +1,6 @@
 {
+  "smartMode": true,
+  "ipv6": true,
   "autoDiscover": true,
   "domains": [],
   "dohFallback": true,

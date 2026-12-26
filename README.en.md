@@ -6,9 +6,13 @@ An independent Windows utility, unaffiliated with and not endorsed by the CC Swi
 
 [简体中文](README.md) · [Download for Windows](https://github.com/legend8yong/https-host-selector/releases/latest) · [Changelog](CHANGELOG.md)
 
-When a hostname has multiple IPv4 addresses, IP Guard tests TLS handshakes, checks the certificate against the hostname and ranks candidates by latency, jitter and failures. It maintains a marked section of the Windows hosts file. The desktop interface is in Chinese.
+When a hostname has multiple IPv4 or IPv6 addresses, HTTPS Host Selector tests TLS handshakes, checks the certificate against the hostname and ranks candidates by latency, jitter and failures. It maintains a marked section of the Windows hosts file. The desktop interface is in Chinese.
 
 ![Desktop showing the selected IP and TLS times for six sample addresses](docs/desktop.png)
+
+## Smart mode and IPv6
+
+Both settings default to on. The best healthy result from the network adapters’ DNS servers is an estimate of the system route. Two consecutive rounds with no usable system candidate or a gain of at least 60 ms and 35% trigger takeover if an alternative is healthy. Three recovery rounds release the mapping. Manual pins take priority. Disable smart mode to restore automatic pinning. Disable IPv6 candidates for IPv4-only clients.
 
 ## Quick start
 

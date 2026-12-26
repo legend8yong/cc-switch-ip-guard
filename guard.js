@@ -28,7 +28,7 @@ const DIR = (() => {
   } catch (_) {}
   return path.dirname(process.execPath);
 })();
-const VERSION = '1.8.2';
+const VERSION = '1.9.0';
 const ARGS = new Set(process.argv.slice(1).map((a) => String(a).toLowerCase()));
 let IS_SEA = false;
 try { IS_SEA = require('node:sea').isSea(); } catch (_) {}
@@ -112,6 +112,7 @@ function saveDomainPrefs() {
 }
 
 const DEFAULTS = {
+  smartMode: true, ipv6: true,
   autoDiscover: true, domains: [], dohFallback: true,
   apiDiagnostics: true,
   proxyDiagnostics: true,
@@ -149,7 +150,7 @@ function loadConfig() {
   try {
     const user = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8').replace(/^\uFEFF/, ''));
     if (!user || typeof user !== 'object' || Array.isArray(user)) throw Error('config.json');
-    for (const key of ['autoDiscover','dohFallback','apiDiagnostics','proxyDiagnostics']) {
+    for (const key of ['smartMode','ipv6','autoDiscover','dohFallback','apiDiagnostics','proxyDiagnostics']) {
       if (key in user && typeof user[key] !== 'boolean') throw Error(key);
     }
     for (const key of ['domains','dnsServers','extraDnsServers','skipDomains']) {
@@ -177,7 +178,7 @@ function log(msg) {
 const nowIso = () => new Date().toISOString();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// 读取当前处于 Up 状态的网卡的 IPv4 DNS（换网后自动更新）
+// 读取当前处于 Up 状态的网卡的 DNS（换网后自动更新）
 // 网络标识只在本机内存比较，避免记录 Wi-Fi 名称。
 const SYS_DNS_PS = [
   "$ErrorActionPreference='Stop'",
@@ -185,7 +186,7 @@ const SYS_DNS_PS = [
   " if ($nic.OperationalStatus -ne 'Up' -or $nic.NetworkInterfaceType -eq 'Loopback') { continue }",
   " $ip=$nic.GetIPProperties()",
   " $gw=@($ip.GatewayAddresses | ForEach-Object { $_.Address.IPAddressToString })",
-  " $dns=@($ip.DnsAddresses | Where-Object { $_.AddressFamily -eq 'InterNetwork' } | ForEach-Object { $_.IPAddressToString })",
+  " $dns=@($ip.DnsAddresses | ForEach-Object { $_.IPAddressToString })",
   " [pscustomobject]@{ id=$nic.Id; gateway=($gw -join ','); dns=$dns }",
   "}",
   "$ids=@()",
@@ -196,7 +197,7 @@ const SYS_DNS_PS = [
 ].join('\n');
 function parseNetwork(out) {
   const {rows, ids, proxy} = JSON.parse(out);
-  const servers = [...new Set(rows.flatMap(r => r.dns).filter(ip => net.isIPv4(ip)))];
+  const servers = [...new Set(rows.flatMap(r => r.dns).filter(ip => validIP(ip)))];
   return {servers, proxy:proxy || {}, id: JSON.stringify([ids, rows.map(r => [r.id, r.gateway]), servers.slice().sort()])};
 }
 function readNetwork() {
@@ -356,12 +357,20 @@ function collectDomains() {
 // host -> Set<ip>
 const pool = new Map();
 
-function queryA(server, name) {
-  return new Promise((resolve) => {
+function validIP(ip) {
+  return typeof ip === 'string' && !ip.includes('%') && net.isIP(ip) !== 0;
+}
+function hasIPv6() {
+  return CFG.ipv6 && Object.values(os.networkInterfaces()).flat().some(a =>
+    a && a.family === 'IPv6' && !a.internal && !/^fe[89ab]/i.test(a.address));
+}
+async function queryRecords(server, host, family) {
+  try {
     const r = new dns.promises.Resolver({ timeout: 2000, tries: 1 });
     r.setServers([server]);
-    r.resolve4(name).then((a) => resolve(a || [])).catch(() => resolve([]));
-  });
+    const ips = family === 6 ? await r.resolve6(host) : await r.resolve4(host);
+    return ips.filter(ip => validIP(ip) && net.isIP(ip) === family);
+  } catch { return []; }
 }
 
 let dnsCursor = 0;
@@ -372,8 +381,8 @@ const DOH_ENDPOINTS = [
   { name: 'dnspod DoH', ip: '1.12.12.12', sni: 'doh.pub', path: (h) => `/dns-query?name=${encodeURIComponent(h)}&type=A` },
 ];
 let dohCursor = 0;
-let dohOkCount = 0, dohFailCount = 0;
-function dohLookup(ep, host) {
+
+function dohLookup(ep, host, family) {
   return new Promise((resolve) => {
     let done = false, s = null, buf = '';
     const finish = (ips) => {
@@ -386,7 +395,7 @@ function dohLookup(ep, host) {
     const timer = setTimeout(() => finish([]), 1800);
     try {
       s = tls.connect({ host: ep.ip, port: 443, servername: ep.sni, rejectUnauthorized: true }, () => {
-        s.write(`GET ${ep.path(host)} HTTP/1.1\r\nHost: ${ep.sni}\r\nAccept: application/dns-json\r\nUser-Agent: https-host-selector\r\nConnection: close\r\n\r\n`);
+        s.write(`GET ${ep.path(host).replace('type=A',family===6?'type=AAAA':'type=A')} HTTP/1.1\r\nHost: ${ep.sni}\r\nAccept: application/dns-json\r\nUser-Agent: https-host-selector\r\nConnection: close\r\n\r\n`);
       });
       s.on('data', (d) => { buf += d.toString('utf8'); });
       s.on('end', () => {
@@ -395,7 +404,7 @@ function dohLookup(ep, host) {
         const ips = [];
         try {
           const j = JSON.parse(body);
-          for (const a of (j.Answer || [])) if (a && a.type === 1 && IPV4_RE.test(String(a.data || ''))) ips.push(String(a.data));
+          for (const a of (j.Answer || [])) if (a && a.type === (family===6?28:1) && net.isIP(a.data)===family && validIP(a.data)) ips.push(String(a.data));
         } catch (_) {}
         finish(ips);
       });
@@ -404,30 +413,40 @@ function dohLookup(ep, host) {
   });
 }
 
+// Query adapter resolvers directly so our own hosts entry cannot bias the comparison.
+const baselines = new Map(), decisions = new Map();
 async function expandPool(host, queries) {
   if (!pool.has(host)) pool.set(host, new Set());
   const set = pool.get(host);
-  const jobs = [];
+  const dual = hasIPv6();
+  if (!dual) for (const ip of set) if (net.isIPv6(ip)) set.delete(ip);
+  const system = new Set();
+  const servers = CFG.smartMode ? [...SYS_DNS] : [];
   for (let i = 0; DNS_SERVERS.length && i < queries; i++) {
-    const srv = DNS_SERVERS[dnsCursor++ % DNS_SERVERS.length];
-    if (!srv) break;
-    jobs.push(queryA(srv, host).then((ips) => { for (const ip of ips) set.add(ip); return ips.length; }));
+    servers.push(DNS_SERVERS[dnsCursor++ % DNS_SERVERS.length]);
   }
-  const counts = await Promise.all(jobs);
-  const udpGot = counts.some((n) => n > 0);
-  // 常规 DNS 一点结果都没有（被拦截/封 53）→ 自动改用 DoH 兜底
-  if (!udpGot && CFG.dohFallback !== false) {
+  const families = dual ? [4,6] : [4];
+  const received = new Set();
+  await Promise.all(servers.map(async (server, i) => {
+    // Always ask adapter resolvers for both families. Split other queries across A and AAAA.
+    const baseline = CFG.smartMode && i < SYS_DNS.length;
+    const types = baseline || i === 0 ? families : [families[i % families.length]];
+    await Promise.all(types.map(async family => {
+      const ips = await queryRecords(server, host, family);
+      for (const ip of ips) {
+        set.add(ip);
+        received.add(family);
+        if (baseline) system.add(ip);
+      }
+    }));
+  }));
+  if (!received.size && CFG.dohFallback !== false) {
     const ep = DOH_ENDPOINTS[dohCursor++ % DOH_ENDPOINTS.length];
-    const ips = await dohLookup(ep, host);
-    if (ips.length) {
-      for (const ip of ips) set.add(ip);
-      dohOkCount++;
-      if (dohOkCount === 1 || dohOkCount % 60 === 1) log(`${host}: 常规 DNS 无结果，已改用 ${ep.name} 兜底解析到 ${ips.length} 个候选`);
-    } else {
-      dohFailCount++;
-      if (dohFailCount === 1 || dohFailCount % 60 === 1) log(`${host}: 常规 DNS 无结果，${ep.name} 兜底也未返回`);
-    }
+    await Promise.all(families.map(async family => {
+      for (const ip of await dohLookup(ep, host, family)) set.add(ip);
+    }));
   }
+  baselines.set(host, system);
   return set;
 }
 
@@ -495,6 +514,41 @@ async function probeHost(host) {
   for (const ip of [...table.keys()]) if (!ips.includes(ip)) table.delete(ip);
 }
 
+// A healthy adapter answer is a conservative proxy for the system route.
+function smartChoice(host, candidate) {
+  const table = getHealth(host);
+  const answers = baselines.get(host) || new Set();
+  const best = [...answers].filter(ip => table.get(ip)?.ok)
+    .sort((a,b) => table.get(a).score - table.get(b).score)[0];
+  const base = table.get(best);
+  const prior = decisions.get(host);
+  const active = pinned.has(host) && !pinned.get(host).manual;
+  const row = {systemIp:best, systemMs:base?.ms, slow:0, recovered:0};
+  decisions.set(host,row);
+  if (!candidate) return null;
+  const gain = base ? base.score - candidate.score : 0;
+  const improve = !base || (gain > 0 && gain >= CFG.hysteresisMs && gain >= base.score*CFG.hysteresisRatio);
+  // Do not let a historical failure penalty mask three good recovery samples.
+  const liveGain = base ? base.ms - candidate.ms : 0;
+  const recovered = base && (liveGain <= 0 || liveGain < CFG.hysteresisMs || liveGain < base.ms * CFG.hysteresisRatio);
+  if (improve && !recovered) {
+    row.slow = Math.min(2,(prior?.slow || 0)+1);
+    row.note = base ? '系统线路较慢' : answers.size ? '系统地址握手失败' : '网卡 DNS 无结果';
+    if (active || row.slow >= 2) return candidate;
+    row.note += ' · 等待复测';
+    return null;
+  }
+  if (active && table.get(pinned.get(host).ip)?.ok) {
+    row.recovered = Math.min(3,(prior?.recovered || 0)+1);
+    if (row.recovered < 3) {
+      row.note = '系统恢复观察 ' + row.recovered + '/3';
+      return candidate;
+    }
+  }
+  row.note = '使用系统解析';
+  return null;
+}
+
 function choosePin(host) {
   const table = getHealth(host);
   const healthy = [...table].filter(([,h]) => h.ok)
@@ -540,9 +594,11 @@ function planHosts(original, pins) {
 }
 
 let lastHostsBlock = [];
+let hostsError = false;
 let externalMappings = new Set();
 function applyHosts(pins) {
   lastHostsBlock = [];
+  hostsError = false;
   externalMappings.clear();
   try {
     const original = fs.readFileSync(CFG.hostsPath, 'latin1');
@@ -552,6 +608,7 @@ function applyHosts(pins) {
     lastHostsBlock = plan.lines;
     if (plan.text === original) return false;
   } catch (e) {
+    hostsError = true;
     log('hosts 更新失败: ' + e.message);
     return false;
   }
@@ -591,7 +648,7 @@ function restoreCache(entries, now) {
     for (const [h, v] of Object.entries(item.hosts)) {
       if (!HOST_RE.test(h) || !Array.isArray(v?.ips) || !Number.isFinite(v.time) ||
           now < v.time || now-v.time >= cacheTTL) continue;
-      const ips = v.ips.filter(ip => typeof ip === 'string' && net.isIPv4(ip)).slice(0,8);
+      const ips = v.ips.filter(ip => typeof ip === 'string' && validIP(ip)).slice(0,8);
       if (ips.length) hosts.set(h,{time:v.time,ips});
     }
     if (hosts.size) networkCache.set(item.key,hosts);
@@ -670,12 +727,12 @@ function httpText(status) {
 }
 function checkHttp(host, ip, proxy) {
   return new Promise(resolve => {
-    if (!HOST_RE.test(host) || (!proxy && !net.isIPv4(ip))) return resolve('未检测');
+    if (!HOST_RE.test(host) || (!proxy && !validIP(ip))) return resolve('未检测');
     const port = Number(CFG.probePort);
     const args = ['-q','--silent','--max-time','4','--connect-timeout','3',
       '--max-filesize','1048576','--output','NUL','--write-out','%{http_code} %{http_connect}'];
     if (proxy) args.push('--proxy',proxy);
-    else args.push('--noproxy','*','--resolve',host+':'+port+':'+ip);
+    else args.push('--noproxy','*','--resolve',host+':'+port+':'+(net.isIPv6(ip)?'['+ip+']':ip));
     args.push('https://'+host+':'+port+probePath(host));
     const root = process.env.SystemRoot || 'C:\\Windows';
     execFile(path.join(root,'System32','curl.exe'),args,{
@@ -696,7 +753,7 @@ function routeSummary(host, ip) {
 }
 // 后台执行，不让某个慢 API 卡住 hosts 切换；不把代理结果当成某个直连 IP 的健康证明。
 function diagnose(host, ip) {
-  if (!net.isIPv4(ip || '') || CFG.apiDiagnostics===false || pendingChecks>=3 || !HOST_RE.test(host)) return;
+  if (!validIP(ip) || CFG.apiDiagnostics===false || pendingChecks>=3 || !HOST_RE.test(host)) return;
   const proxy=proxyFor(host,process.env,systemProxy);
   const prev=diagnostics.get(host);
   const key=JSON.stringify([ip,proxy.url,proxy.label,probePath(host)]);
@@ -709,7 +766,7 @@ function diagnose(host, ip) {
       if (diagnostics.get(host)!==d) return;
       d.direct=direct; d.proxyResult=proxied;
       const row=state.domains[host];
-      if (row?.enabled && row.pinnedIp===ip) row.routeSummary=routeSummary(host,ip);
+      if (row?.enabled && (row.pinnedIp || row.systemIp)===ip) row.routeSummary=routeSummary(host,ip);
     }).catch(()=>{ d.direct='检测异常'; d.proxyResult=''; })
     .finally(()=>{pendingChecks--;});
 }
@@ -734,7 +791,11 @@ function snapshotState(domains, pins) {
       .sort((a, b) => (a.ok === b.ok ? (a.ms || 99999) - (b.ms || 99999) : (a.ok ? -1 : 1)));
     const written = pins[host] && applied.has(pins[host] + " " + host);
     const p = written ? { pinnedIp: pins[host], pinnedMs: table.get(pins[host]) ? table.get(pins[host]).ms : null } : {};
+    const decision = decisions.get(host);
+    const systemRoute = !!(decision?.note && !pins[host] && !externalMappings.has(host) && !hostsError);
     out.domains[host] = {
+      systemRoute, systemIp:decision?.systemIp, systemMs:decision?.systemMs,
+      routeReason:decision?.note, smartMode:CFG.smartMode,
       active: d.active,
       custom: !!d.custom,
       enabled: d.enabled !== false,
@@ -749,6 +810,8 @@ function snapshotState(domains, pins) {
       manual: !!written && manualPins.has(host),
       note: d.enabled === false ? '已取消勾选：不探测、不写 hosts'
         : externalMappings.has(host) ? '已有外部 hosts 映射，未接管'
+        : hostsError ? 'hosts 状态未确认，请检查权限及日志'
+        : systemRoute ? decision.note
         : pins[host] && !written ? 'hosts 写入未确认，请检查权限及日志'
         : (cands.length === 0 ? '尚无 IP 候选（DNS 查询失败）' : (cands.filter((c) => c.ok).length === 0 ? '当前没有健康 IP，暂用系统 DNS 原结果' : '')),
     };
@@ -800,6 +863,7 @@ async function doTick() {
       return expandPool(host, n);
     }));
     if (round !== generation || (CFG.autoNetworkSwitch && netSignature() !== netSig)) return;
+    for (const map of [baselines,decisions]) for (const h of map.keys()) if (!domains.has(h)) map.delete(h);
     for (const host of diagnostics.keys()) if (!domains.has(host)) diagnostics.delete(host);
     for (const host of recent.keys()) if (!domains.has(host)) recent.delete(host);
     // 清理已不再出现 / 已取消勾选的域名状态（被取消勾选的域名从 hosts 里移除）
@@ -835,13 +899,25 @@ async function doTick() {
         const mh = table.get(mIp);
         if (mh && mh.ok) {
           c = { ip: mIp, ms: mh.ms, manual: true };
-        } else if (table.has(mIp)) {
+        } else {
           manualPins.delete(host);
           pushHistory({ time: nowIso(), host, from: mIp, to: null, ms: null, reason: '手动选用的 IP 失效，恢复自动' });
           log(`${host}: 手动选用的 ${mIp} 当前不可用，恢复自动选择`);
         }
       }
-      if (!c) c = choosePin(host);
+      if (!c) {
+        const choice = choosePin(host);
+        if (CFG.smartMode) {
+          c = smartChoice(host, choice);
+          if (choice && !c) {
+            if (pinned.has(host)) {
+              pushHistory({time:nowIso(),host,from:pinned.get(host).ip,to:null,ms:null,reason:'智能模式恢复系统解析'});
+              pinned.delete(host);
+            }
+            continue;
+          }
+        } else c = choice;
+      } else decisions.delete(host);
       if (!c) {
         anyNoHealth = true;
         // 没有任何健康 IP：不要把死 IP 留在 hosts 里（移出区块，交回系统 DNS）
@@ -879,8 +955,8 @@ async function doTick() {
     state = snapshotState(allDomains, wantPins);
     for (const host of domains.keys()) {
       const row=state.domains[host];
-      diagnose(host,row.pinnedIp);
-      row.routeSummary=routeSummary(host,row.pinnedIp);
+      diagnose(host,row.pinnedIp || row.systemIp);
+      row.routeSummary=routeSummary(host,row.pinnedIp || row.systemIp);
     }
     state.tickCount++;
     saveState(state);
@@ -936,12 +1012,12 @@ async function freshTick() {
 
 // ---------------- 网络切换自动适应（换 Wi-Fi / 断网重连 / 开关节點都无需手动操作） ----------------
 function netSignature() {
-  // 本机所有非回环 IPv4 网卡（名字 + 地址 + 掩码）；换网/断网时必然变化
+  // 本机所有非回环 IPv4/IPv6 网卡（名字 + 地址 + 掩码）；换网/断网时必然变化
   const ifs = os.networkInterfaces();
   const parts = [];
   for (const name of Object.keys(ifs).sort()) {
     for (const a of ifs[name] || []) {
-      if (a && a.family === 'IPv4' && !a.internal) parts.push(`${name}:${a.address}/${a.netmask}`);
+      if (a && (a.family === 'IPv4' || a.family === 'IPv6') && !a.internal) parts.push(`${name}:${a.address}/${a.netmask}`);
     }
   }
   return parts.join('|');
@@ -965,6 +1041,7 @@ async function onNetworkChange(snapshot) {
     systemProxy = current?.proxy || {};
     diagnostics.clear();
     refreshDnsServers(current?.servers ?? []);
+    decisions.clear(); baselines.clear();
     pool.clear();
     health.clear();
     pinned.clear();
@@ -1030,8 +1107,16 @@ function updateSettings(patch) {
       for (const row of Object.values(state.domains)) row.routeSummary = '';
     }
   }
-  if (typeof patch.autoDiscover === 'boolean' && CFG.autoDiscover !== patch.autoDiscover) {
-    CFG.autoDiscover = raw.autoDiscover = out.autoDiscover = patch.autoDiscover;
+  let reroute = false;
+  for (const key of ['smartMode','ipv6','autoDiscover']) {
+    if (typeof patch[key] === 'boolean' && CFG[key] !== patch[key]) {
+      CFG[key] = raw[key] = out[key] = patch[key];
+      reroute = true;
+    }
+  }
+  if (reroute) {
+    decisions.clear();
+    baselines.clear();
     providersCache = null;
     fileCache.clear();
     generation++;
@@ -1047,6 +1132,7 @@ function settingsPayload() {
     ok: true, version: VERSION, dir: DIR, logFile: LOG_FILE, configFile: CONFIG_FILE, elevated: isElevated(),
     settings: {
       intervalMs: CFG.intervalMs, fastRetryMs: CFG.fastRetryMs, netWatchMs: CFG.netWatchMs,
+      smartMode: CFG.smartMode, ipv6: CFG.ipv6,
       autoDiscover: CFG.autoDiscover !== false,
       apiDiagnostics: CFG.apiDiagnostics !== false, proxyDiagnostics: CFG.proxyDiagnostics !== false,
       autoNetworkSwitch: CFG.autoNetworkSwitch !== false, dnsQueriesPerTick: CFG.dnsQueriesPerTick,
@@ -1324,7 +1410,7 @@ async function isAlreadyRunning() {
     restoreCache(prev.networkCache,Date.now());
     if (networkKey && prev.networkKey===networkKey) {
       for (const [h,d] of Object.entries(prev.domains || {})) {
-        if (!d || !net.isIPv4(d.pinnedIp) || !networkCache.get(networkKey)?.has(h)) continue;
+        if (!d || !validIP(d.pinnedIp) || !networkCache.get(networkKey)?.has(h)) continue;
         pinned.set(h,{ip:d.pinnedIp,since:d.pinnedSince || nowIso(),ms:d.pinnedMs,manual:!!d.manual});
         seedNetwork(h,Date.now());
         pool.get(h)?.add(d.pinnedIp);

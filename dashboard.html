@@ -96,6 +96,7 @@
   .ipc.sel::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:linear-gradient(180deg,#58a6ff,#39c5cf); }
   .ipc.ok:not(.sel):hover { transform:translateY(-1px); border-color:#58a6ff; box-shadow:0 6px 18px #0007; }
   .ipc .row1 { display:flex; align-items:center; gap:8px; justify-content:space-between; }
+  .big-ip, .t-ip, .ipc .ip { overflow-wrap:anywhere; min-width:0; }
   .ipc .ip { font-family:Consolas, ui-monospace, monospace; font-size:16px; font-weight:600; letter-spacing:.2px; }
   .ipc.bad .ip { color:#ffa198; }
   .ipc .tags { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
@@ -234,13 +235,13 @@ function renderTabs(st) {
   $('tabs').innerHTML = hosts.map((h) => {
     const d = doms[h];
     const ok = d.healthyCount > 0;
-    const pin = d.pinnedIp ? '<b>' + esc(d.pinnedIp) + '</b>' : '<b class="none">未固定（无可用 IP）</b>';
+    const pin = d.pinnedIp ? '<b>' + esc(d.pinnedIp) + '</b>' : '<b class="none">' + esc(d.note || '未固定') + '</b>';
     return '<div class="tab ' + (h === selectedHost ? 'sel' : '') + '" data-host="' + esc(h) + '">' +
       '<div class="t-top"><span class="t-name">' + esc(h) + '</span>' +
       '<span class="tags">' + (d.active ? '<span class="tag acc">当前使用</span>' : '<span class="tag">备用</span>') +
       (ok ? '<span class="tag ok">有效 ' + d.healthyCount + '/' + d.candidateCount + '</span>' : '<span class="tag bad">无可用 IP</span>') +
       '</span></div>' +
-      '<div class="t-ip">固定 IP：' + pin + '</div>' +
+      '<div class="t-ip">选路：' + pin + '</div>' +
     '</div>';
   }).join('');
   $('tabs').querySelectorAll('.tab').forEach((el) => {
@@ -274,7 +275,7 @@ function renderMain(st) {
   const heroHtml =
     '<div class="card hero">' +
       '<div class="hero-left">' +
-        '<div class="label">直连 TLS 检测 · ' + (d.pinnedIp ? '已写入 hosts' : '未确认固定') + '</div>' +
+        '<div class="label">直连 TLS 检测 · ' + (d.pinnedIp ? '已写入 hosts' : d.systemRoute ? '系统解析' : '未固定') + '</div>' +
         (d.pinnedIp
           ? '<div class="big-ip mono">' + esc(d.pinnedIp) + '</div>'
           : '<div class="big-ip none">未固定 · ' + esc(d.note || '请检查检测结果') + '</div>') +
@@ -283,11 +284,12 @@ function renderMain(st) {
             ? (pinOk ? '<span class="pill ok"><i class="dot"></i>当前有效 · ' + esc(pinMs != null ? pinMs + ' ms' : '测速中') + '</span>'
                      : '<span class="pill bad"><i class="dot"></i>当前探测无效（保留使用中）</span>')
             : '') +
-          (d.manual ? '<span class="pill warn">手动固定</span>' : '<span class="pill acc">自动选路</span>') +
+          (d.manual ? '<span class="pill warn">手动固定</span>' : '<span class="pill acc">' + (d.smartMode ? '智能模式' : '自动选路') + '</span>') +
           (d.active ? '<span class="pill acc">当前配置正在使用</span>' : '<span class="pill">备用地址</span>') +
         '</div>' +
         '<div class="hero-sub">固定时间：' + esc(sinceTxt) + ' &nbsp;·&nbsp; 最近检测：' + esc(st.updatedAt ? ago(new Date(st.updatedAt).getTime()) : '-') +
           (d.pinnedIp ? '<br>hosts 条目：<code>' + esc(d.pinnedIp) + ' ' + esc(host) + '</code>' : '') + '</div>' +
+        (d.routeReason ? '<div class="hero-sub">' + esc(d.routeReason) + (d.systemIp ? ' · 系统候选 ' + esc(d.systemIp) + ' · ' + d.systemMs + ' ms' : '') + '</div>' : '') +
         (d.routeSummary ? '<div class="hero-sub">' + esc(d.routeSummary) + '</div>' : '') +
         (d.note ? '<div class="hero-sub" style="color:#e3b341">⚠ ' + esc(d.note) + '</div>' : '') +
         '<div class="hero-actions">' +

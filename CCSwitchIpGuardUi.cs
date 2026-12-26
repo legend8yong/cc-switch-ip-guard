@@ -43,6 +43,11 @@ namespace CCGuard
         public int candidateCount { get; set; }
         public int healthyCount { get; set; }
         public Candidate[] candidates { get; set; }
+        public bool systemRoute { get; set; }
+        public string systemIp { get; set; }
+        public int? systemMs { get; set; }
+        public string routeReason { get; set; }
+        public bool smartMode { get; set; }
         public string pinnedIp { get; set; }
         public string pinnedSince { get; set; }
         public int? pinnedMs { get; set; }
@@ -268,6 +273,13 @@ class Hit
 
         const float TopH = 62f;
         const float SideW = 360f;
+
+        static void DrawAddress(Graphics g, string address, Font font, Color color, float x, float y, float width)
+        {
+            float scale = Math.Min(1f, width / Math.Max(1f, Gfx.TW(g, address, font)));
+            using (Font fitted = new Font(font.FontFamily, font.Size * Math.Max(0.1f, scale), font.Style, font.Unit))
+                Gfx.T(g, address, fitted, color, x, y + (font.GetHeight(g) - fitted.GetHeight(g)) / 2f);
+        }
 
         public Board()
         {
@@ -544,7 +556,7 @@ class Hit
             Gfx.T(g, "监控列表", fH2, P.Txt, sx, sy);
             Gfx.TR(g, hosts.Count + " 个域名", fTiny, P.Dim, sRight, sy + 3);
             sy += 24f;
-            Gfx.T(g, "勾选 = 启用监控并写入 hosts（可多选）", fTiny, P.Dim2, sx, sy);
+            Gfx.T(g, "勾选启用监控，智能模式仅在需要时接管", fTiny, P.Dim2, sx, sy);
             sy += 22f;
 
             if (hosts.Count == 0)
@@ -692,16 +704,16 @@ class Hit
                 RectangleF hero = new RectangleF(x0, y, cw, 120f);
                 Gfx.FillRoundBorder(g, hero, 13f, P.Panel, P.Line, 1f);
                 float lx = x0 + 20f;
-                Gfx.T(g, string.IsNullOrEmpty(d.pinnedIp) ? "直连 TLS 检测 · 未确认固定" : "直连 TLS 检测 · 已写入 HOSTS", fTiny, P.Dim2, lx, y + 12f);
+                Gfx.T(g, d.systemRoute ? "系统解析 · 未接管" : string.IsNullOrEmpty(d.pinnedIp) ? "直连 TLS 检测 · 未固定" : (d.manual ? "手动固定" : d.smartMode ? "智能接管" : "自动固定") + " · 已写入 HOSTS", fTiny, P.Dim2, lx, y + 12f);
                 float pillY;
                 if (!string.IsNullOrEmpty(d.pinnedIp))
                 {
-                    Gfx.T(g, d.pinnedIp, fBigIp, P.OkTxt, lx, y + 24f);
+                    DrawAddress(g, d.pinnedIp, fBigIp, P.OkTxt, lx, y + 24f, cw - 184f);
                     pillY = y + 64f;
                 }
                 else
                 {
-                    Gfx.T(g, okCount > 0 ? "未确认写入 HOSTS" : "未固定（没有可用 IP）", fH2, P.BadTxt, lx, y + 38f);
+                    Gfx.T(g, Gfx.Clip(g, d.note ?? "未固定", fH2, cw - 184f), fH2, d.systemRoute ? P.AccTxt : P.BadTxt, lx, y + 36f);
                     pillY = y + 66f;
                 }
                 float px = lx;
@@ -727,7 +739,7 @@ class Hit
                     if (!busy) AddHit(hits, abr.X, abr.Y, abr.Width, abr.Height, "auto:" + host, true);
                     px = abr.Right + 6f;
                 }
-                else px += DrawPill(g, "自动选路", px, pillY, ph, P.AccTxt, P.AccBg, P.AccLine, false) + 6f;
+                else px += DrawPill(g, d.smartMode ? "智能模式" : "自动选路", px, pillY, ph, P.AccTxt, P.AccBg, P.AccLine, false) + 6f;
 
                 // 元信息一行
                 string sinceTxt = "-";
@@ -743,6 +755,11 @@ class Hit
                 if (srcList.Length > 0) srcTxt = " · 来源：" + srcList;
                 string meta = (string.IsNullOrEmpty(d.pinnedSince) ? "尚未固定" : "固定时间 " + sinceTxt) + " · 最近检测 " + upAgo + srcTxt;
                 if (!string.IsNullOrEmpty(d.routeSummary)) meta = d.routeSummary + "  |  " + meta;
+                if (d.smartMode && !d.manual) {
+                    string basis = String.IsNullOrEmpty(d.systemIp) ? "" : "系统候选 " + d.systemIp + " · " + d.systemMs + " ms";
+                    string why = d.systemRoute ? "" : (d.routeReason ?? "");
+                    meta = (why + "  " + basis).Trim() + "  " + meta;
+                }
                 meta = Gfx.Clip(g, meta, fSmall, cw - 190f);
                 Gfx.T(g, meta, fSmall, P.Dim, lx, y + 96f);
 
@@ -814,6 +831,7 @@ class Hit
                     }
 
                     int cols = cw >= 720f ? 2 : 1;
+                    if (shown.Exists(cand => cand.ip.Length > 27) && cw < 950f) cols = 1;
                     float cgap = 10f, ccw = (cw - cgap * (cols - 1)) / cols, cch = 84f;
                     for (int i = 0; i < shown.Count; i++)
                     {
@@ -841,7 +859,7 @@ class Hit
                         }
 
                         // 第一行
-                        Gfx.T(g, c.ip, fMonoCard, c.ok ? P.Txt : P.BadTxt, bx + 15f, by + 10f);
+                        DrawAddress(g, c.ip, fMonoCard, c.ok ? P.Txt : P.BadTxt, bx + 15f, by + 10f, ccw - 92f);
                         if (c.ok) DrawTagR(g, "有效", bx + ccw - 12f, by + 11f, P.OkTxt, P.OkBg, P.OkLine);
                         else DrawTagR(g, "无效", bx + ccw - 12f, by + 11f, P.BadTxt, P.BadBg, P.BadLine);
 
@@ -1104,6 +1122,8 @@ class Hit
         public int intervalMs { get; set; }
         public int fastRetryMs { get; set; }
         public int netWatchMs { get; set; }
+        public bool smartMode { get; set; }
+        public bool ipv6 { get; set; }
         public bool autoDiscover { get; set; }
         public bool apiDiagnostics { get; set; }
         public bool proxyDiagnostics { get; set; }
@@ -1158,7 +1178,7 @@ class Hit
         readonly float sc;
         readonly JavaScriptSerializer js = new JavaScriptSerializer();
         SettingsRoot data;
-        CheckBox cbAuto, cbNet, cbApi, cbProxy, cbDiscover;
+        CheckBox cbAuto, cbNet, cbApi, cbProxy, cbDiscover, cbSmart, cbIpv6;
         RadioButton rbTask, rbRun;
         NumericUpDown nudInterval, nudRetry;
         Label lblAbout, lblStatus;
@@ -1176,7 +1196,7 @@ class Hit
             MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
             BackColor = P.Bg; AutoScaleMode = AutoScaleMode.None;
-            ClientSize = S(620, 646);
+            ClientSize = S(620, 678);
             Font = new Font("Microsoft YaHei UI", 9f);
 
             Label title = new Label();
@@ -1213,7 +1233,7 @@ class Hit
             // ---- 卡片 B：守护设置 ----
             CardPanel cardB = new CardPanel();
             cardB.Radius = 10f * sc;
-            cardB.Location = Pt(24, 246); cardB.Size = S(572, 188);
+            cardB.Location = Pt(24, 246); cardB.Size = S(572, 220);
             Controls.Add(cardB);
 
             Label l1 = MakeCardLabel(cardB, "检测周期", 20, 14);
@@ -1225,10 +1245,13 @@ class Hit
             cbNet = MakeCheck(cardB, "换网后重新选路", 20, 146);
             cbDiscover = MakeCheck(cardB, "自动发现 CC Switch / Claude / Codex 域名", 190, 146);
 
+            cbSmart = MakeCheck(cardB, "智能接管（优先系统解析）", 20, 180);
+            cbIpv6 = MakeCheck(cardB, "启用 IPv6 候选地址", 302, 180);
+
             // ---- 卡片 C：关于 ----
             CardPanel cardC = new CardPanel();
             cardC.Radius = 10f * sc;
-            cardC.Location = Pt(24, 448); cardC.Size = S(572, 128);
+            cardC.Location = Pt(24, 480); cardC.Size = S(572, 128);
             Controls.Add(cardC);
 
             lblAbout = new Label();
@@ -1251,14 +1274,14 @@ class Hit
 
             // ---- 底部按钮 ----
             btnSave = new Button();
-            btnSave.Text = "保存"; btnSave.Size = S(104, 34); btnSave.Location = Pt(492, 594);
+            btnSave.Text = "保存"; btnSave.Size = S(104, 34); btnSave.Location = Pt(492, 626);
             btnSave.BackColor = P.Ink; btnSave.ForeColor = Color.White; btnSave.FlatStyle = FlatStyle.Flat;
             btnSave.FlatAppearance.BorderSize = 0;
             btnSave.Click += delegate { SaveAll(); };
             Controls.Add(btnSave);
 
             btnCancel = new Button();
-            btnCancel.Text = "取消"; btnCancel.Size = S(88, 34); btnCancel.Location = Pt(394, 594);
+            btnCancel.Text = "取消"; btnCancel.Size = S(88, 34); btnCancel.Location = Pt(394, 626);
             btnCancel.BackColor = P.Panel; btnCancel.ForeColor = P.Txt; btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.FlatAppearance.BorderColor = P.Line2;
             btnCancel.DialogResult = DialogResult.Cancel;
@@ -1332,6 +1355,8 @@ class Hit
                 nudRetry.Value = ClampInt((int)Math.Round(data.settings.fastRetryMs / 1000.0), 2, 15);
                 cbNet.Checked = data.settings.autoNetworkSwitch;
                 cbDiscover.Checked = data.settings.autoDiscover;
+                cbSmart.Checked = data.settings.smartMode;
+                cbIpv6.Checked = data.settings.ipv6;
                 cbApi.Checked = data.settings.apiDiagnostics;
                 cbProxy.Checked = data.settings.proxyDiagnostics;
                 cbProxy.Enabled = cbApi.Checked;
@@ -1365,6 +1390,8 @@ class Hit
                 patch["fastRetryMs"] = (int)nudRetry.Value * 1000;
                 patch["autoNetworkSwitch"] = cbNet.Checked;
                 patch["autoDiscover"] = cbDiscover.Checked;
+                patch["smartMode"] = cbSmart.Checked;
+                patch["ipv6"] = cbIpv6.Checked;
                 patch["apiDiagnostics"] = cbApi.Checked;
                 patch["proxyDiagnostics"] = cbProxy.Checked;
                 string r1 = Net.Post(BaseUrl + "/api/settings", js.Serialize(patch), 10000);
