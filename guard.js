@@ -28,7 +28,7 @@ const DIR = (() => {
   } catch (_) {}
   return path.dirname(process.execPath);
 })();
-const VERSION = '1.9.0';
+const VERSION = '1.9.1';
 const ARGS = new Set(process.argv.slice(1).map((a) => String(a).toLowerCase()));
 let IS_SEA = false;
 try { IS_SEA = require('node:sea').isSea(); } catch (_) {}

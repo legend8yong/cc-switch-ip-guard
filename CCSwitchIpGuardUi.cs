@@ -77,20 +77,20 @@ namespace CCGuard
     // ---------------- 浅色简约配色 ----------------
     static class P
     {
-        public static readonly Color Bg = Color.FromArgb(0xF6, 0xF5, 0xF2);        // 暖白纸感
+        public static readonly Color Bg = Color.FromArgb(0xF2, 0xF6, 0xF9);
         public static readonly Color Panel = Color.FromArgb(0xFF, 0xFF, 0xFF);
-        public static readonly Color SideBg = Color.FromArgb(0xFC, 0xFB, 0xF9);
-        public static readonly Color CardOff = Color.FromArgb(0xF1, 0xEF, 0xEB);
-        public static readonly Color Line = Color.FromArgb(0xE7, 0xE3, 0xDB);
-        public static readonly Color Line2 = Color.FromArgb(0xD3, 0xCE, 0xC4);
-        public static readonly Color Track = Color.FromArgb(0xEC, 0xE9, 0xE3);
-        public static readonly Color Txt = Color.FromArgb(0x24, 0x22, 0x1E);
-        public static readonly Color Dim = Color.FromArgb(0x78, 0x73, 0x69);
-        public static readonly Color Dim2 = Color.FromArgb(0xA6, 0xA1, 0x97);
-        public static readonly Color Ok = Color.FromArgb(0x2E, 0x7D, 0x4F);
-        public static readonly Color OkTxt = Color.FromArgb(0x1F, 0x6B, 0x41);
-        public static readonly Color OkBg = Color.FromArgb(0xEA, 0xF4, 0xEE);
-        public static readonly Color OkLine = Color.FromArgb(0x9C, 0xC7, 0xAE);
+        public static readonly Color SideBg = Color.FromArgb(0xFF, 0xFF, 0xFF);
+        public static readonly Color CardOff = Color.FromArgb(0xF6, 0xF8, 0xFA);
+        public static readonly Color Line = Color.FromArgb(0xDB, 0xE4, 0xEA);
+        public static readonly Color Line2 = Color.FromArgb(0xC3, 0xD2, 0xDC);
+        public static readonly Color Track = Color.FromArgb(0xE1, 0xE9, 0xEF);
+        public static readonly Color Txt = Color.FromArgb(0x14, 0x2F, 0x42);
+        public static readonly Color Dim = Color.FromArgb(0x52, 0x68, 0x79);
+        public static readonly Color Dim2 = Color.FromArgb(0x62, 0x77, 0x89);
+        public static readonly Color Ok = Color.FromArgb(0x0C, 0x96, 0x7D);
+        public static readonly Color OkTxt = Color.FromArgb(0x06, 0x69, 0x57);
+        public static readonly Color OkBg = Color.FromArgb(0xE2, 0xF7, 0xEF);
+        public static readonly Color OkLine = Color.FromArgb(0xB7, 0xDF, 0xD5);
         public static readonly Color Bad = Color.FromArgb(0xC2, 0x45, 0x3C);
         public static readonly Color BadTxt = Color.FromArgb(0xA8, 0x36, 0x2E);
         public static readonly Color BadBg = Color.FromArgb(0xFB, 0xEC, 0xEA);
@@ -100,12 +100,12 @@ namespace CCGuard
         public static readonly Color WarnTxt = Color.FromArgb(0x8C, 0x61, 0x16);
         public static readonly Color WarnBg = Color.FromArgb(0xFB, 0xF3, 0xE2);
         public static readonly Color WarnLine = Color.FromArgb(0xE3, 0xCB, 0x95);
-        public static readonly Color Acc = Color.FromArgb(0x4A, 0x7C, 0x59);      // 低饱和绿（选中/强调）
-        public static readonly Color AccTxt = Color.FromArgb(0x33, 0x57, 0x3D);
-        public static readonly Color AccBg = Color.FromArgb(0xEE, 0xF5, 0xEF);
-        public static readonly Color AccLine = Color.FromArgb(0xA9, 0xC9, 0xB2);
-        public static readonly Color Ink = Color.FromArgb(0x2B, 0x2A, 0x26);       // 主按钮：深炭色（不是蓝黑）
-        public static readonly Color InkHover = Color.FromArgb(0x3D, 0x3B, 0x35);
+        public static readonly Color Acc = Color.FromArgb(0x07, 0x88, 0x78);
+        public static readonly Color AccTxt = Color.FromArgb(0x08, 0x66, 0x5E);
+        public static readonly Color AccBg = Color.FromArgb(0xE6, 0xF6, 0xF4);
+        public static readonly Color AccLine = Color.FromArgb(0xB4, 0xDF, 0xD7);
+        public static readonly Color Ink = Color.FromArgb(0x10, 0x6F, 0x69);
+        public static readonly Color InkHover = Color.FromArgb(0x09, 0x5C, 0x59);
         public static readonly Color BarMid = Color.FromArgb(0xBF, 0x8A, 0x30);
         public static readonly Color BarSlow = Color.FromArgb(0xC2, 0x6A, 0x3A);
     }
@@ -252,19 +252,25 @@ class Hit
         public event Action<string> RemoveDomainClicked;     // host
         public event Action SettingsClicked;
 
-        readonly Font fTitle = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold);
-        readonly Font fH1 = new Font("Microsoft YaHei UI", 13f, FontStyle.Bold);
-        readonly Font fH2 = new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold);
-        readonly Font fBody = new Font("Microsoft YaHei UI", 9f);
-        readonly Font fSmall = new Font("Microsoft YaHei UI", 8.25f);
-        readonly Font fTiny = new Font("Microsoft YaHei UI", 8f);
-        readonly Font fTag = new Font("Microsoft YaHei UI", 8f);
-        readonly Font fTagB = new Font("Microsoft YaHei UI", 8f, FontStyle.Bold);
-        readonly Font fMonoDomain = new Font("Consolas", 10.5f, FontStyle.Bold);
-        readonly Font fMonoSm = new Font("Consolas", 8.25f);
-        readonly Font fMonoCard = new Font("Consolas", 11.5f, FontStyle.Bold);
-        readonly Font fBigIp = new Font("Consolas", 21f, FontStyle.Bold);
-        readonly Font fRatio = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        // Board coordinates are scaled once by the graphics transform.
+        static Font BoardFont(string family, float pt, FontStyle style = FontStyle.Regular)
+        {
+            return new Font(family, pt * 96f / 72f, style, GraphicsUnit.Pixel);
+        }
+
+        readonly Font fTitle = BoardFont("Microsoft YaHei UI", 12f, FontStyle.Bold);
+        readonly Font fH1 = BoardFont("Microsoft YaHei UI", 13f, FontStyle.Bold);
+        readonly Font fH2 = BoardFont("Microsoft YaHei UI", 10.5f, FontStyle.Bold);
+        readonly Font fBody = BoardFont("Microsoft YaHei UI", 9.5f);
+        readonly Font fSmall = BoardFont("Microsoft YaHei UI", 9f);
+        readonly Font fTiny = BoardFont("Microsoft YaHei UI", 8f);
+        readonly Font fTag = BoardFont("Microsoft YaHei UI", 8f);
+        readonly Font fTagB = BoardFont("Microsoft YaHei UI", 8f, FontStyle.Bold);
+        readonly Font fMonoDomain = BoardFont("Consolas", 10.5f, FontStyle.Bold);
+        readonly Font fMonoSm = BoardFont("Consolas", 8.25f);
+        readonly Font fMonoCard = BoardFont("Consolas", 11.5f, FontStyle.Bold);
+        readonly Font fBigIp = BoardFont("Consolas", 21f, FontStyle.Bold);
+
 
         readonly List<Hit> hits = new List<Hit>();       // 内容区（随滚动）
         readonly List<Hit> fixedHits = new List<Hit>();  // 顶栏（固定不动）
@@ -272,7 +278,12 @@ class Hit
         float dpiScale = 1f;
 
         const float TopH = 62f;
-        const float SideW = 360f;
+        const float SideW = 316f;
+        readonly Dictionary<string,int> filters = new Dictionary<string,int>();
+        readonly HashSet<string> expanded = new HashSet<string>();
+        float RowHeight(Candidate c,float width,Graphics g) {
+            return Gfx.TW(g,c.ip,fMonoCard) > width ? 70f : 54f;
+        }
 
         static void DrawAddress(Graphics g, string address, Font font, Color color, float x, float y, float width)
         {
@@ -308,6 +319,7 @@ class Hit
             PointF f = ToFixed(p);
             for (int i = fixedHits.Count - 1; i >= 0; i--)
                 if (fixedHits[i].R.Contains(f)) return fixedHits[i];
+            if (f.Y < TopH) return null;
             PointF q = ToContent(p);
             // 按添加顺序查找：小按钮（如 ×、设为固定）先于整卡片命中
             for (int i = 0; i < hits.Count; i++)
@@ -357,8 +369,18 @@ class Hit
             Hit h = FindHit(e.Location);
             if (h == null || !h.Enabled) return;
             string key = h.Key;
-            if (key == "check") { if (!busy && CheckClicked != null) CheckClicked(); return; }
+            if (key.StartsWith("filter:")) {
+                filters[key.Substring(9)] = key[7]-'0';
+                Invalidate(); return;
+            }
+            if (key.StartsWith("more:")) {
+                string name=key.Substring(5);
+                if(!expanded.Add(name)) expanded.Remove(name);
+                Invalidate(); return;
+            }
+            if (key == "check") { if ((st==null || !st.paused) && !busy && CheckClicked != null) CheckClicked(); return; }
             if (key == "settings") { if (SettingsClicked != null) SettingsClicked(); return; }
+            if (st!=null && st.paused && key!="settings") return;
             if (key == "add") { if (AddDomainClicked != null) AddDomainClicked(); return; }
             if (key.StartsWith("auto:")) { if (!busy && AutoClicked != null) AutoClicked(key.Substring(5)); return; }
             // en:host 的另一种编码：set:1:host / set:0:host
@@ -385,14 +407,6 @@ class Hit
             list.Add(hit);
         }
         float PillW(Graphics g, string text, bool withDot) { return Gfx.TW(g, text, fTag) + (withDot ? 22f : 18f); }
-        float DrawPill(Graphics g, string text, float x, float y, float h, Color fg, Color bg, Color border, bool withDot)
-        {
-            float w = PillW(g, text, withDot);
-            Gfx.FillRoundBorder(g, new RectangleF(x, y, w, h), h / 2f, bg, border, 1f);
-            if (withDot) Gfx.Dot(g, x + 11f, y + h / 2f, 3f, fg);
-            Gfx.T(g, text, fTag, fg, x + (withDot ? 18f : 9f), y + (h - 16f) / 2f);
-            return w;
-        }
         float DrawTag(Graphics g, string text, float x, float y, Color fg, Color bg, Color border)
         {
             float w = Gfx.TW(g, text, fTagB) + 16f;
@@ -400,11 +414,6 @@ class Hit
             Gfx.FillRoundBorder(g, new RectangleF(x, y, w, h), 9.5f, bg, border, 1f);
             Gfx.T(g, text, fTagB, fg, x + 8f, y + 2f);
             return w;
-        }
-        float DrawTagR(Graphics g, string text, float right, float y, Color fg, Color bg, Color border)
-        {
-            float w = Gfx.TW(g, text, fTagB) + 16f;
-            return DrawTag(g, text, right - w, y, fg, bg, border);
         }
         float DrawButton(Graphics g, List<Hit> list, string text, float x, float y, float h, bool primary, bool enabled, string key, Font f)
         {
@@ -550,13 +559,13 @@ class Hit
             Dictionary<string, DomainState> doms = st.domains ?? new Dictionary<string, DomainState>();
             List<string> hosts = SortedHosts(doms);
 
-            // ===== 左侧：监控列表 =====
+            // ===== 左侧：监控域名 =====
             float sx = 18f, sRight = SideW - 18f;
             float sy = TopH + 18f;
-            Gfx.T(g, "监控列表", fH2, P.Txt, sx, sy);
+            Gfx.T(g, "监控域名", fH2, P.Txt, sx, sy);
             Gfx.TR(g, hosts.Count + " 个域名", fTiny, P.Dim, sRight, sy + 3);
             sy += 24f;
-            Gfx.T(g, "勾选启用监控，智能模式仅在需要时接管", fTiny, P.Dim2, sx, sy);
+            Gfx.T(g, "勾选启用监控，取消勾选后停止选路", fTiny, P.Dim2, sx, sy);
             sy += 22f;
 
             if (hosts.Count == 0)
@@ -578,7 +587,7 @@ class Hit
                 bool hasOk = d.healthyCount > 0;
                 bool hov = hoverKey == "set:" + (en ? "0" : "1") + ":" + h;
                 RectangleF r = new RectangleF(cardX, sy, cardW, cardH);
-                Gfx.FillRoundBorder(g, r, 11f, en ? P.Panel : P.CardOff, en ? (hov ? P.Line2 : P.Line) : P.Line, 1f);
+                Gfx.FillRoundBorder(g, r, 11f, en ? P.AccBg : P.CardOff, en ? (hov ? P.Acc : P.AccLine) : P.Line, 1f);
                 DrawCheckbox(g, cardX + 14f, sy + 14f, en);
 
                 Gfx.T(g, Gfx.Clip(g, h, fMonoDomain, cardW - 42f - 84f), fMonoDomain, en ? P.Txt : P.Dim, cardX + 42f, sy + 11f);
@@ -609,7 +618,7 @@ class Hit
                 bool pinMono = false;
                 Color pinColor;
                 string pinLine;
-                if (!en) { pinLine = "未监控（不探测、不写 hosts）"; pinColor = P.Dim2; }
+                if (!en) { pinLine = "未启用监控"; pinColor = P.Dim2; }
                 else if (!string.IsNullOrEmpty(d.pinnedIp))
                 {
                     Candidate pc = null;
@@ -664,7 +673,7 @@ class Hit
             float sideEnd = sy + 10f;
 
             // ===== 右侧：勾选域名的详情 =====
-            float x0 = SideW + 26f, x1 = viewW - 24f, cw = x1 - x0;
+            float x0 = SideW + 22f, x1 = viewW - 22f, cw = x1 - x0;
             if (cw < 300f) cw = 300f;
             float y = TopH + 18f;
             List<string> enabledHosts = new List<string>();
@@ -675,7 +684,7 @@ class Hit
                 RectangleF box = new RectangleF(x0, y, cw, 130f);
                 Gfx.FillRoundBorder(g, box, 14f, P.Panel, P.Line, 1f);
                 Gfx.T(g, "未勾选任何域名", fH2, P.Txt, x0 + 22f, y + 22f);
-                Gfx.T(g, "在左侧列表勾选要监控的域名（可多选）；取消勾选的域名不会探测、也不会写入 hosts。", fSmall, P.Dim, x0 + 22f, y + 52f);
+                Gfx.T(g, "在左侧勾选一个或多个域名，即可查看线路和握手延迟。", fSmall, P.Dim, x0 + 22f, y + 52f);
                 Gfx.T(g, "点击「+ 添加域名」即可监控自己的 HTTPS 服务。", fSmall, P.Dim, x0 + 22f, y + 74f);
                 y += 130f;
             }
@@ -685,251 +694,152 @@ class Hit
                 string host = enabledHosts[hi];
                 DomainState d = doms[host];
                 Candidate[] cands = d.candidates ?? new Candidate[0];
-                int okCount = 0; float maxMs = 1000f;
-                for (int i = 0; i < cands.Length; i++) if (cands[i].ok) { okCount++; if ((cands[i].ms ?? 0) > maxMs) maxMs = (float)(cands[i].ms ?? 0); }
-                int badCount = cands.Length - okCount;
+                int okCount = 0;
+                for (int i = 0; i < cands.Length; i++) if (cands[i].ok) { okCount++; }
 
-                // ---- 标题行 ----
-                float hy = y;
-                Gfx.T(g, host, fH1, P.Txt, x0, hy);
-                float hx = x0 + Gfx.TW(g, host, fH1) + 12f;
-                if (d.active) hx += DrawTag(g, "当前使用", hx, hy + 4f, P.OkTxt, P.OkBg, P.OkLine) + 6f;
-                else hx += DrawTag(g, "备用", hx, hy + 4f, P.Dim, P.Panel, P.Line) + 6f;
-                hx += DrawTag(g, "有效 " + okCount + "/" + cands.Length, hx, hy + 4f, okCount > 0 ? P.OkTxt : P.BadTxt, okCount > 0 ? P.OkBg : P.BadBg, okCount > 0 ? P.OkLine : P.BadLine) + 6f;
-                if (d.manual) hx += DrawTag(g, "手动固定", hx, hy + 4f, P.WarnTxt, P.WarnBg, P.WarnLine) + 6f;
-                if (d.custom) hx += DrawTag(g, "手动添加", hx, hy + 4f, P.Dim, P.Panel, P.Line) + 6f;
-                y += 32f;
 
-                // ---- 当前选中 IP 卡片 ----
-                RectangleF hero = new RectangleF(x0, y, cw, 120f);
-                Gfx.FillRoundBorder(g, hero, 13f, P.Panel, P.Line, 1f);
-                float lx = x0 + 20f;
-                Gfx.T(g, d.systemRoute ? "系统解析 · 未接管" : string.IsNullOrEmpty(d.pinnedIp) ? "直连 TLS 检测 · 未固定" : (d.manual ? "手动固定" : d.smartMode ? "智能接管" : "自动固定") + " · 已写入 HOSTS", fTiny, P.Dim2, lx, y + 12f);
-                float pillY;
-                if (!string.IsNullOrEmpty(d.pinnedIp))
-                {
-                    DrawAddress(g, d.pinnedIp, fBigIp, P.OkTxt, lx, y + 24f, cw - 184f);
-                    pillY = y + 64f;
-                }
-                else
-                {
-                    Gfx.T(g, Gfx.Clip(g, d.note ?? "未固定", fH2, cw - 184f), fH2, d.systemRoute ? P.AccTxt : P.BadTxt, lx, y + 36f);
-                    pillY = y + 66f;
-                }
-                float px = lx;
-                float ph = 22f;
-                if (!string.IsNullOrEmpty(d.pinnedIp))
-                {
-                    Candidate pc = null;
-                    for (int i = 0; i < cands.Length; i++) if (cands[i].ip == d.pinnedIp) pc = cands[i];
-                    bool okp = pc != null && pc.ok;
-                    int? msv = pc != null && pc.ms.HasValue ? pc.ms : d.pinnedMs;
-                    if (okp) px += DrawPill(g, "当前有效" + (msv.HasValue ? " · " + msv.Value + " ms" : ""), px, pillY, ph, P.OkTxt, P.OkBg, P.OkLine, true) + 6f;
-                    else px += DrawPill(g, "当前探测无效", px, pillY, ph, P.BadTxt, P.BadBg, P.BadLine, true) + 6f;
-                }
-                if (d.manual)
-                {
-                    px += DrawPill(g, "手动固定", px, pillY, ph, P.WarnTxt, P.WarnBg, P.WarnLine, false) + 6f;
-                    // 恢复自动选路 按钮（小号）
-                    float abw = Gfx.TW(g, "恢复自动选路", fTag) + 20f;
-                    RectangleF abr = new RectangleF(px, pillY - 1f, abw, 24f);
-                    bool ah = !busy && hoverKey == "auto:" + host;
-                    Gfx.FillRoundBorder(g, abr, 7f, ah ? P.AccBg : P.Panel, ah ? P.Acc : P.Line2, 1f);
-                    Gfx.T(g, "恢复自动选路", fTag, busy ? P.Dim2 : P.Txt, px + 10f, pillY + 3f);
-                    if (!busy) AddHit(hits, abr.X, abr.Y, abr.Width, abr.Height, "auto:" + host, true);
-                    px = abr.Right + 6f;
-                }
-                else px += DrawPill(g, d.smartMode ? "智能模式" : "自动选路", px, pillY, ph, P.AccTxt, P.AccBg, P.AccLine, false) + 6f;
-
-                // 元信息一行
-                string sinceTxt = "-";
-                if (!string.IsNullOrEmpty(d.pinnedSince))
-                {
-                    DateTime ps = ParseIso(d.pinnedSince);
-                    sinceTxt = FmtDateTime(d.pinnedSince) + " · 已用 " + FmtDur((DateTime.Now - ps).TotalSeconds);
-                }
-                string upAgo = "-";
-                if (!string.IsNullOrEmpty(st.updatedAt)) upAgo = Ago(new DateTimeOffset(ParseIso(st.updatedAt)).ToUnixTimeMilliseconds());
-                string srcTxt = "";
-                string srcList = ProvList(d);
-                if (srcList.Length > 0) srcTxt = " · 来源：" + srcList;
-                string meta = (string.IsNullOrEmpty(d.pinnedSince) ? "尚未固定" : "固定时间 " + sinceTxt) + " · 最近检测 " + upAgo + srcTxt;
-                if (!string.IsNullOrEmpty(d.routeSummary)) meta = d.routeSummary + "  |  " + meta;
-                if (d.smartMode && !d.manual) {
-                    string basis = String.IsNullOrEmpty(d.systemIp) ? "" : "系统候选 " + d.systemIp + " · " + d.systemMs + " ms";
-                    string why = d.systemRoute ? "" : (d.routeReason ?? "");
-                    meta = (why + "  " + basis).Trim() + "  " + meta;
-                }
-                meta = Gfx.Clip(g, meta, fSmall, cw - 190f);
-                Gfx.T(g, meta, fSmall, P.Dim, lx, y + 96f);
-
-                // 环形图（右侧）
-                float cx = x1 - 70f, cy = y + 56f, rad = 30f, thick = 8f;
-                using (var tp = new Pen(P.Track, thick)) g.DrawEllipse(tp, cx - rad, cy - rad, rad * 2, rad * 2);
-                if (cands.Length > 0 && okCount > 0)
-                {
-                    using (var op = new Pen(P.Ok, thick))
-                    {
-                        op.StartCap = LineCap.Round; op.EndCap = LineCap.Round;
-                        float sweep = 360f * okCount / cands.Length;
-                        if (sweep >= 359.9f) g.DrawEllipse(op, cx - rad, cy - rad, rad * 2, rad * 2);
-                        else g.DrawArc(op, cx - rad, cy - rad, rad * 2, rad * 2, -90f, sweep);
+                // Domain and route summary
+                bool pinned = !String.IsNullOrEmpty(d.pinnedIp);
+                bool system = d.systemRoute && !pinned;
+                string ip = pinned ? d.pinnedIp : system ? d.systemIp : null;
+                int? delay = pinned ? d.pinnedMs : system ? d.systemMs : null;
+                string mode = d.manual ? "手动固定" : pinned ? (d.smartMode ? "智能接管" : "自动固定") : system ? "系统解析" : "未接管";
+                string explanation = d.manual ? "已手动选择地址，失效后自动切回" :
+                    pinned ? (d.routeReason ?? "已选用综合表现最佳的可用地址") :
+                    system && d.note == "使用系统解析" ? "系统候选表现良好，无需改写 hosts" : (d.note ?? "正在检测可用地址");
+                string source = ProvList(d);
+                if (String.IsNullOrEmpty(source)) source = d.custom ? "手动添加" : "";
+                float sw = Math.Min(cw * .32f, Gfx.TW(g, source, fSmall));
+                Gfx.TR(g, Gfx.Clip(g, source, fSmall, sw+1), fSmall, P.Dim, x1, y+5);
+                Gfx.T(g, Gfx.Clip(g,host,fH1,cw-sw-20), fH1,P.Txt,x0,y);
+                y += 34;
+                bool wide = cw >= 665;
+                Color soft = Color.FromArgb(181,211,217), mint = Color.FromArgb(113,234,202);
+                float h = 150f;
+                RectangleF summary = new RectangleF(x0,y,cw,h);
+                using (var path = Gfx.Round(summary,15))
+                using (var brush = new LinearGradientBrush(summary, Color.FromArgb(16,40,57), Color.FromArgb(20,72,80), 12f))
+                    g.FillPath(brush,path);
+                float left=x0+22, right=x1-22;
+                float metric = right - (wide ? 216 : 106);
+                Color signal = st.paused || !pinned && !system ? Color.FromArgb(255,202,124) : mint;
+                Gfx.Dot(g,left+4,y+25,4,signal);
+                string label = (st.paused ? "已暂停   /   " : "") + mode + (pinned ? "   ·   已写入 hosts" : system && ip!=null ? "   ·   系统候选" : "");
+                Gfx.T(g, label, fBody,signal,left+16,y+15);
+                string mainText = ip ?? (okCount>0 ? "等待选路" : cands.Length==0 ? "暂无候选地址" : "暂无健康地址");
+                bool longIp = mainText.Length>24;
+                DrawAddress(g,mainText,ip==null?fH1:fBigIp,Color.White,left,y+40,
+                    longIp ? cw-44 : metric-left-16);
+                float detailY = y+82;
+                Gfx.T(g,Gfx.Clip(g,explanation,fBody,cw-44),fBody,soft,left,detailY);
+                if (!longIp) {
+                    using(var divider = new Pen(Color.FromArgb(56,255,255,255)))
+                        g.DrawLine(divider,metric,y+20,metric,y+68);
+                    Gfx.T(g,"TLS 握手",fSmall,soft,metric+18,y+16);
+                    Gfx.T(g,delay.HasValue ? delay.Value+" ms" : "—",fH1,Color.White,metric+18,y+41);
+                    if(wide) {
+                        Gfx.T(g,"可用地址",fSmall,soft,metric+132,y+16);
+                        Gfx.T(g,okCount+" / "+cands.Length,fH1,Color.White,metric+132,y+41);
                     }
-                }
-                else if (cands.Length > 0)
-                {
-                    using (var bp = new Pen(P.BadLine, thick)) g.DrawEllipse(bp, cx - rad, cy - rad, rad * 2, rad * 2);
-                }
-                Gfx.TC2(g, okCount + "/" + cands.Length, fRatio, P.Txt, cx, cy - 9f, rad * 2f - 8f, 22f);
-                Gfx.TC2(g, "有效", fTiny, P.Dim, cx, cy + 8f, rad * 2f - 8f, 14f);
+                } else if(delay.HasValue) Gfx.TR(g,delay.Value+" ms", fH2,Color.White,right,y+14);
+                using(var line = new Pen(Color.FromArgb(45,255,255,255)))
+                    g.DrawLine(line,left,y+110,right,y+110);
+                string detail = !String.IsNullOrEmpty(d.routeSummary) ? d.routeSummary : "TLS 连接检测";
+                if (pinned && d.systemMs.HasValue && d.smartMode && !d.manual)
+                    detail = "系统候选 " + d.systemMs + " ms    /    " + detail;
+                if (pinned && !String.IsNullOrEmpty(d.pinnedSince))
+                    detail += "    ·    已固定 " + FmtDur((DateTime.Now-ParseIso(d.pinnedSince)).TotalSeconds);
+                Gfx.T(g,Gfx.Clip(g,detail,fSmall,cw-(d.manual ? 168 : 44)),fSmall,soft,left,y+121);
+                if (d.manual) DrawButton(g,hits,"恢复自动选路",right-102,y+117,26,false,!busy && !st.paused,"auto:"+host,fSmall);
+                y += h + 21;
 
-                y += 120f + 14f;
-
-                // ---- 候选 IP ----
-                Gfx.T(g, "候选 IP", fH2, P.Txt, x0, y);
-                string cnt = "共 " + cands.Length + " 个 · 有效 " + okCount + " · 无效 " + badCount;
-                Gfx.T(g, cnt, fTiny, P.Dim, x0 + Gfx.TW(g, "候选 IP", fH2) + 10f, y + 4f);
-                // 右侧图例
-                {
-                    float lr = x1;
-                    string t = "当前选中";
-                    float w = Gfx.TW(g, t, fTiny);
-                    Gfx.TR(g, t, fTiny, P.Dim, lr, y + 3f); lr -= w + 6f;
-                    Gfx.FillRoundBorder(g, new RectangleF(lr - 15f, y + 5f, 15f, 11f), 3f, P.AccBg, P.Acc, 1.5f); lr -= 24f;
-                    string t2 = "无效"; float w2 = Gfx.TW(g, t2, fTiny);
-                    Gfx.TR(g, t2, fTiny, P.Dim, lr, y + 3f); lr -= w2 + 4f; Gfx.Dot(g, lr - 4f, y + 10f, 3.5f, P.Bad); lr -= 16f;
-                    string t3 = "有效"; float w3 = Gfx.TW(g, t3, fTiny);
-                    Gfx.TR(g, t3, fTiny, P.Dim, lr, y + 3f); lr -= w3 + 4f; Gfx.Dot(g, lr - 4f, y + 10f, 3.5f, P.Ok);
+                int count4 = Array.FindAll(cands,delegate(Candidate c){return c.ip.IndexOf(':')<0;}).Length;
+                int count6 = cands.Length-count4;
+                int family;
+                filters.TryGetValue(host,out family);
+                string[] tabs = { "全部 " + cands.Length, "IPv4 " + count4, "IPv6 " + count6 };
+                int[] codes = {0,4,6};
+                float tabX = x1-4;
+                for (int t=2;t>=0;t--) {
+                    float tw=Gfx.TW(g,tabs[t],fSmall)+24;
+                    tabX-=tw;
+                    string key="filter:"+codes[t]+":"+host;
+                    bool chosen=family==codes[t];
+                    RectangleF tab=new RectangleF(tabX,y,tw,28);
+                    if (chosen || hoverKey==key)
+                        Gfx.FillRoundBorder(g,tab,7,chosen?P.Ink:P.AccBg, P.Line,0);
+                    Gfx.TC(g,tabs[t],fSmall,chosen?Color.White:P.Dim,tabX+tw/2,y+6);
+                    AddHit(hits,tab.X,tab.Y,tw,28,key,true);
+                    tabX-=4;
                 }
-                y += 24f;
-
-                if (cands.Length == 0)
-                {
-                    Gfx.T(g, !string.IsNullOrEmpty(d.note) ? d.note : "还没有候选 IP（DNS 查询中…）", fSmall, P.Dim, x0 + 2f, y + 4f);
-                    y += 28f;
+                Gfx.T(g,"候选地址",fH2,P.Txt,x0,y+3);
+                if(tabX-x0>222) Gfx.T(g,"按综合耗时排序",fSmall,P.Dim,x0+78,y+5);
+                y+=38;
+                var shown=new List<Candidate>();
+                foreach (Candidate c in cands)
+                    if(family==0 || (c.ip.IndexOf(':')>=0 ? 6:4)==family) shown.Add(c);
+                shown.Sort(delegate(Candidate a,Candidate b){
+                    if (a.ok!=b.ok) return a.ok?-1:1;
+                    int rank=(a.score??a.ms??Int32.MaxValue).CompareTo(b.score??b.ms??Int32.MaxValue);
+                    return rank==0 ? String.CompareOrdinal(a.ip,b.ip):rank;
+                });
+                int visible = expanded.Contains(host) ? shown.Count : Math.Min(8,shown.Count);
+                float rowY = y+36;
+                float addressX=x0+78, actionX=x1-95, scoreX=actionX-84, tlsX=scoreX-(wide?150:75);
+                float maxDelay=100;
+                foreach(var item in shown) if(item.ok) maxDelay=Math.Max(maxDelay,item.ms??0);
+                // Keep a manual pin visible even when its rank drops below the fold.
+                if (visible>0 && visible<shown.Count && pinned) {
+                    int pinIndex=shown.FindIndex(item => item.ip==d.pinnedIp);
+                    if (pinIndex>=visible) shown[visible-1]=shown[pinIndex];
                 }
-                else
-                {
-                    // 排序：有效在前（按延迟升序），无效在后；无效候选最多展示 8 个，其余折叠
-                    List<Candidate> good = new List<Candidate>();
-                    List<Candidate> bad = new List<Candidate>();
-                    for (int i = 0; i < cands.Length; i++) { if (cands[i].ok) good.Add(cands[i]); else bad.Add(cands[i]); }
-                    good.Sort(delegate (Candidate a, Candidate b) { return (a.ms ?? 999999).CompareTo(b.ms ?? 999999); });
-                    int showBad = bad.Count > 8 ? 8 : bad.Count;
-                    int hiddenBad = bad.Count - showBad;
-                    List<Candidate> shown = new List<Candidate>();
-                    shown.AddRange(good); for (int i = 0; i < showBad; i++) shown.Add(bad[i]);
-                    // 若当前固定的 IP 不在展示集合里（例如已失效且排在后面），也补进来
-                    if (!string.IsNullOrEmpty(d.pinnedIp))
-                    {
-                        bool inShown = false;
-                        for (int i = 0; i < shown.Count; i++) if (shown[i].ip == d.pinnedIp) inShown = true;
-                        if (!inShown)
-                        {
-                            for (int i = 0; i < bad.Count; i++) if (bad[i].ip == d.pinnedIp) { shown.Add(bad[i]); hiddenBad = bad.Count - showBad - 1; if (hiddenBad < 0) hiddenBad = 0; break; }
-                        }
+                float bodyH=0;
+                for(int i=0;i<visible;i++) bodyH+=RowHeight(shown[i],tlsX-addressX-12,g);
+                float tableHeight=36+Math.Max(54,bodyH);
+                Gfx.FillRoundBorder(g,new RectangleF(x0,y,cw,tableHeight),12,P.Panel,P.Line,1);
+                Gfx.T(g,"协议",fSmall,P.Dim,x0+16,y+10);
+                Gfx.T(g,"IP 地址",fSmall,P.Dim,addressX,y+10);
+                Gfx.T(g,"握手延迟",fSmall,P.Dim,tlsX,y+10);
+                Gfx.T(g,"综合耗时",fSmall,P.Dim,scoreX,y+10);
+                Gfx.TC(g,"操作",fSmall,P.Dim,x1-53,y+10);
+                if (visible==0) Gfx.TC(g,family==0?"当前没有候选地址":"当前没有 IPv"+family+" 候选地址",fBody,P.Dim,x0+cw/2,rowY+15);
+                for(int i=0;i<visible;i++){
+                    Candidate c=shown[i];
+                    bool v6=c.ip.IndexOf(':')>=0;
+                    bool selected=pinned && c.ip==d.pinnedIp;
+                    bool reference=c.ip==d.systemIp;
+                    string key="pin:"+host+"|"+c.ip;
+                    float rh=RowHeight(c,tlsX-addressX-12,g);
+                    bool stacked=rh>60;
+                    float mid=rowY+(stacked?48:rh/2);
+                    if (selected || hoverKey==key)
+                        Gfx.FillRound(g,new RectangleF(x0+2,rowY+1,cw-4,rh-2),7,selected?P.OkBg:P.Bg);
+                    using(var pen=new Pen(P.Line)) g.DrawLine(pen,x0+1,rowY,x1-1,rowY);
+                    Color blue=Color.FromArgb(56,80,171);
+                    DrawTag(g,v6?"IPv6":"IPv4",x0+14,rowY+(stacked?8:17),v6?blue:P.AccTxt,
+                        v6?Color.FromArgb(235,239,255):P.AccBg,v6?Color.FromArgb(213,221,251):P.AccLine);
+                    bool caption=reference || !c.ok;
+                    float textY=rowY+(stacked?8:caption?8:17);
+                    DrawAddress(g,c.ip,fMonoCard,c.ok?P.Txt:P.Dim,addressX,textY,stacked?cw-100:tlsX-addressX-12);
+                    string status=c.ok ? "系统候选" : (c.error??"连接失败");
+                    if(caption) Gfx.T(g,Gfx.Clip(g,status,fTiny,tlsX-addressX-8),fTiny,c.ok?P.AccTxt:P.BadTxt,addressX,rowY+(stacked?39:29));
+                    Gfx.T(g,c.ok && c.ms.HasValue? c.ms+" ms":"失败",fBody,c.ok?P.Txt:P.BadTxt,tlsX,mid-9);
+                    if(wide && c.ok){
+                        Gfx.FillRound(g,new RectangleF(tlsX+64,mid-3,62,6),3,P.Track);
+                        Gfx.FillRound(g,new RectangleF(tlsX+64,mid-3,Math.Max(6,62*(c.ms??0)/maxDelay),6),3,
+                            (c.ms??0)>400?P.Warn:P.Acc);
                     }
-
-                    int cols = cw >= 720f ? 2 : 1;
-                    if (shown.Exists(cand => cand.ip.Length > 27) && cw < 950f) cols = 1;
-                    float cgap = 10f, ccw = (cw - cgap * (cols - 1)) / cols, cch = 84f;
-                    for (int i = 0; i < shown.Count; i++)
-                    {
-                        Candidate c = shown[i];
-                        int col = i % cols, row = i / cols;
-                        float bx = x0 + col * (ccw + cgap), by = y + row * (cch + cgap);
-                        RectangleF r = new RectangleF(bx, by, ccw, cch);
-                        bool isSel = !string.IsNullOrEmpty(d.pinnedIp) && c.ip == d.pinnedIp;
-                        bool hov = hoverKey == "pin:" + host + "|" + c.ip;
-
-                        Color fill, border;
-                        float bw;
-                        if (isSel) { fill = P.AccBg; border = P.Acc; bw = 1.6f; }
-                        else if (c.ok) { fill = P.Panel; border = hov ? P.Acc : P.Line; bw = 1f; }
-                        else { fill = P.BadCard; border = P.BadLine; bw = 1f; }
-                        Gfx.FillRoundBorder(g, r, 11f, fill, border, bw);
-                        if (isSel)
-                        {
-                            using (var clipPath = Gfx.Round(r, 11f))
-                            {
-                                Region oldR = g.Clip; g.SetClip(clipPath);
-                                g.FillRectangle(Gfx.B(P.Acc), bx, by, 3.5f, cch);
-                                g.Clip = oldR;
-                            }
-                        }
-
-                        // 第一行
-                        DrawAddress(g, c.ip, fMonoCard, c.ok ? P.Txt : P.BadTxt, bx + 15f, by + 10f, ccw - 92f);
-                        if (c.ok) DrawTagR(g, "有效", bx + ccw - 12f, by + 11f, P.OkTxt, P.OkBg, P.OkLine);
-                        else DrawTagR(g, "无效", bx + ccw - 12f, by + 11f, P.BadTxt, P.BadBg, P.BadLine);
-
-                        // 第二行：延迟条 + 数字
-                        float barX = bx + 15f, barY = by + 38f, barH = 6f, msW = 74f;
-                        float barW = ccw - 15f - 12f - msW;
-                        Gfx.FillRound(g, new RectangleF(barX, barY, barW, barH), 3f, P.Track);
-                        if (c.ok)
-                        {
-                            float pct = (float)(c.ms ?? 0) / maxMs;
-                            if (pct < 0.06f) pct = 0.06f; if (pct > 1f) pct = 1f;
-                            int mv = c.ms ?? 0;
-                            Color bc = mv > 1000 ? P.BarSlow : (mv > 400 ? P.BarMid : P.Ok);
-                            Gfx.FillRound(g, new RectangleF(barX, barY, Math.Max(barW * pct, 4f), barH), 3f, bc);
-                            Gfx.TR(g, (c.ms != null ? c.ms.Value.ToString() : "-") + " ms", fMonoSm, P.OkTxt, bx + ccw - 12f, by + 31f);
-                        }
-                        else
-                        {
-                            Gfx.FillRound(g, new RectangleF(barX, barY, barW, barH), 3f, Color.FromArgb(0xEA, 0xD5, 0xD2));
-                            Gfx.TR(g, "超时/失败", fTiny, P.BadTxt, bx + ccw - 12f, by + 31f);
-                        }
-
-                        // 第三行：事实 + 操作
-                        string actTxt = isSel ? "✓ 当前选中" : (c.ok ? (pinning == c.ip ? "切换中…" : "设为固定") : "不可用");
-                        float actW;
-                        if (isSel || !c.ok) actW = Gfx.TW(g, actTxt, fTagB) + 16f;
-                        else actW = Gfx.TW(g, actTxt, fSmall) + 24f;
-                        float factsMaxW = ccw - 15f - 12f - actW - 10f;
-                        string ff, fs;
-                        if (c.ok) { fs = "综合耗时 " + (c.score ?? c.ms ?? 0) + " ms"; ff = fs + " · " + Ago(c.checkedAt); }
-                        else { ff = "连续失败 " + c.failStreak + " 次（" + (c.error ?? "探测失败") + "） · " + Ago(c.checkedAt); fs = "失败 " + c.failStreak + " 次（" + (c.error ?? "探测失败") + "）"; }
-                        string facts = Gfx.TW(g, ff, fSmall) <= factsMaxW ? ff : fs;
-                        while (Gfx.TW(g, facts, fSmall) > factsMaxW && facts.Length > 6) facts = facts.Substring(0, facts.Length - 2);
-                        Gfx.T(g, facts, fSmall, P.Dim, bx + 15f, by + 56f);
-
-                        float ry = by + 53f;
-                        if (isSel)
-                        {
-                            float sw2 = Gfx.TW(g, actTxt, fTagB) + 16f;
-                            Gfx.FillRoundBorder(g, new RectangleF(bx + ccw - 12f - sw2, ry, sw2, 21f), 10.5f, P.AccBg, P.AccLine, 1f);
-                            Gfx.T(g, actTxt, fTagB, P.AccTxt, bx + ccw - 12f - sw2 + 8f, ry + 2.5f);
-                        }
-                        else if (c.ok)
-                        {
-                            float bwd = Gfx.TW(g, actTxt, fSmall) + 22f;
-                            float abx = bx + ccw - 12f - bwd;
-                            bool canClick = !busy && pinning == null;
-                            bool hovB = canClick && hoverKey == "pin:" + host + "|" + c.ip;
-                            RectangleF rb = new RectangleF(abx, ry, bwd, 23f);
-                            Gfx.FillRoundBorder(g, rb, 7f, hovB ? P.AccBg : P.Panel, hovB ? P.Acc : P.Line2, 1f);
-                            Gfx.T(g, actTxt, fSmall, canClick ? P.Txt : P.Dim2, abx + 11f, ry + 3f);
-                            if (canClick) AddHit(hits, abx, ry, bwd, 23f, "pin:" + host + "|" + c.ip, true);
-                        }
-                        else
-                        {
-                            float bwd = Gfx.TW(g, actTxt, fTagB) + 16f;
-                            Gfx.FillRoundBorder(g, new RectangleF(bx + ccw - 12f - bwd, ry, bwd, 20f), 10f, P.BadBg, P.BadLine, 1f);
-                            Gfx.T(g, actTxt, fTagB, P.BadTxt, bx + ccw - 12f - bwd + 8f, ry + 2.5f);
-                        }
-                    }
-                    int rows = (shown.Count + cols - 1) / cols;
-                    y += rows * (cch + cgap) - cgap + 10f;
-                    if (hiddenBad > 0)
-                    {
-                        Gfx.T(g, "另有 " + hiddenBad + " 个无效候选已折叠（全部探测结果见 guard.log）", fTiny, P.Dim2, x0 + 2f, y);
-                        y += 22f;
-                    }
-                    y += 6f;
+                    Gfx.T(g,c.ok?(c.score??c.ms)+" ms":"—",fBody,P.Dim,scoreX,mid-9);
+                    if (selected || !c.ok)
+                        Gfx.TC(g,selected?"已固定":"不可用",fBody,selected?P.OkTxt:P.BadTxt,x1-53,mid-9);
+                    else DrawButton(g,hits,pinning==c.ip?"切换中":"设为固定",x1-89,mid-14,28,false,!busy && !st.paused,key,fSmall);
+                    rowY+=rh;
                 }
-
+                y+=tableHeight+12;
+                if(shown.Count>8){
+                    DrawButton(g,hits,expanded.Contains(host)?"收起列表":"显示全部 "+shown.Count+" 个地址",x0,y,28,false,true,"more:"+host,fSmall);
+                    y+=40;
+                }
                 // ---- 最近切换记录（最多 3 条）----
                 List<HistoryItem> hist = new List<HistoryItem>();
                 if (st.history != null)
@@ -939,6 +849,8 @@ class Hit
                 }
                 if (hist.Count > 0)
                 {
+                    Gfx.T(g,"近期切换",fH2,P.Txt,x0,y+5);
+                    y+=32;
                     float rowH = 26f;
                     float boxH = hist.Count * rowH + 12f;
                     Gfx.FillRoundBorder(g, new RectangleF(x0, y, cw, boxH), 11f, P.Panel, P.Line, 1f);
@@ -950,17 +862,11 @@ class Hit
                         Gfx.T(g, FmtClock(it.time), fMonoSm, P.Dim, x0 + 14f, ry + 6f);
                         Gfx.Dot(g, x0 + 96f, ry + 12f, 3.5f, man ? P.Warn : P.Acc);
                         float tx = x0 + 110f;
-                        if (!string.IsNullOrEmpty(it.from)) { Gfx.T(g, it.from, fMonoSm, P.Dim, tx, ry + 6f); tx += Gfx.TW(g, it.from, fMonoSm) + 6f; }
-                        if (!string.IsNullOrEmpty(it.from) && !string.IsNullOrEmpty(it.to)) { Gfx.T(g, "→", fSmall, P.Dim, tx, ry + 5f); tx += Gfx.TW(g, "→", fSmall) + 6f; }
-                        if (!string.IsNullOrEmpty(it.to)) { Gfx.T(g, it.to, fMonoSm, P.OkTxt, tx, ry + 6f); tx += Gfx.TW(g, it.to, fMonoSm) + 6f; }
-                        if (it.ms.HasValue) { string mst = "(" + it.ms.Value + " ms)"; Gfx.T(g, mst, fTiny, P.Dim, tx, ry + 5f); tx += Gfx.TW(g, mst, fTiny) + 8f; }
-                        if (!string.IsNullOrEmpty(it.reason))
-                        {
-                            float rw = Gfx.TW(g, it.reason, fTag) + 14f;
-                            if (man) Gfx.FillRoundBorder(g, new RectangleF(tx, ry + 4f, rw, 18f), 9f, P.WarnBg, P.WarnLine, 1f);
-                            else Gfx.FillRoundBorder(g, new RectangleF(tx, ry + 4f, rw, 18f), 9f, P.Bg, P.Line, 1f);
-                            Gfx.T(g, it.reason, fTag, man ? P.WarnTxt : P.Dim, tx + 7f, ry + 6f);
-                        }
+                        string change = (it.from ?? "系统") + "  →  " + (it.to ?? "系统");
+                        string why = it.reason ?? "";
+                        float reasonWidth = Math.Min(cw*.38f, Gfx.TW(g,why,fSmall)+4);
+                        Gfx.T(g,Gfx.Clip(g,change,fMonoSm,cw-145-reasonWidth),fMonoSm,P.Txt,tx,ry+6);
+                        Gfx.TR(g,Gfx.Clip(g,why,fSmall,reasonWidth),fSmall,man?P.WarnTxt:P.Dim,x1-16,ry+5);
                     }
                     y += boxH + 10f;
                 }
@@ -982,7 +888,7 @@ class Hit
         void DrawTopBar(Graphics g, float viewW)
         {
             // 覆盖背景
-            g.FillRectangle(Gfx.B(P.Bg), 0, 0, viewW, TopH);
+            g.FillRectangle(Gfx.B(P.Panel), 0, 0, viewW, TopH);
             g.FillRectangle(Gfx.B(P.SideBg), 0, 0, Math.Min(SideW, viewW), TopH);
             using (var pen = new Pen(P.Line, 1f))
             {
@@ -1003,15 +909,15 @@ class Hit
             string ver = "v" + (st != null && !string.IsNullOrEmpty(st.version) ? st.version : "?");
             Gfx.FillRoundBorder(g, new RectangleF(tw + 8f, 15f, Gfx.TW(g, ver, fTag) + 14f, 18f), 9f, P.Panel, P.Line, 1f);
             Gfx.T(g, ver, fTag, P.Dim, tw + 15f, 16.5f);
-            Gfx.T(g, "本地 hosts 智能选路", fTiny, P.Dim2, 53f, 35f);
+            Gfx.T(g, "HTTPS Host Selector", fTiny, P.Dim2, 53f, 35f);
 
             // 右：状态 + 按钮
             float rx = viewW - 22f;
             float by = 15f, bh = 31f;
-            string chk = busy ? "检测中…" : "立即检测";
+            string chk = st!=null && st.paused ? "已暂停" : busy ? "检测中…" : "立即检测";
             float bw = Gfx.TW(g, chk, fBody) + 24f;
             rx -= bw;
-            DrawButton(g, fixedHits, chk, rx, by, bh, true, !busy, "check", fBody);
+            DrawButton(g, fixedHits, chk, rx, by, bh, st==null || !st.paused, !busy && (st==null || !st.paused), "check", fBody);
             rx -= 10f;
             string stTxt = "设置";
             float stw = Gfx.TW(g, stTxt, fBody) + 24f;
@@ -1022,17 +928,17 @@ class Hit
             if (st != null)
             {
                 // 权限
-                string el = st.paused ? "已暂停守护" : st.elevated ? "管理员权限" : "只读模式（无管理员权限）";
+                string el = st.paused ? "在托盘恢复守护" : st.elevated ? "守护运行中" : "只读模式";
                 float ew = Gfx.TW(g, el, fSmall) + 14f;
                 rx -= ew;
-                Gfx.Dot(g, rx + 4f, by + bh / 2f, 3.5f, st.elevated ? P.Ok : P.Bad);
+                Gfx.Dot(g, rx + 4f, by + bh / 2f, 3.5f, st.paused ? P.Warn : st.elevated ? P.Ok : P.Bad);
                 Gfx.T(g, el, fSmall, st.elevated ? P.OkTxt : P.BadTxt, rx + 14f, by + 7f);
                 rx -= 16f;
                 // 轮次
                 string tk = "已检测 " + st.tickCount + " 轮";
                 float kw = Gfx.TW(g, tk, fSmall);
-                Gfx.TR(g, tk, fSmall, P.Dim, rx, by + 7f);
-                rx -= kw + 16f;
+                if (viewW > 985) Gfx.TR(g, tk, fSmall, P.Dim, rx, by + 7f);
+                if (viewW > 985) rx -= kw + 16f;
                 // 最近检测
                 if (!string.IsNullOrEmpty(st.updatedAt))
                 {
@@ -1197,6 +1103,9 @@ class Hit
             StartPosition = FormStartPosition.CenterParent;
             BackColor = P.Bg; AutoScaleMode = AutoScaleMode.None;
             ClientSize = S(620, 678);
+            AutoScroll = true;
+            int available = Screen.FromPoint(System.Windows.Forms.Cursor.Position).WorkingArea.Height - 60;
+            if (ClientSize.Height > available) ClientSize = new Size(ClientSize.Width + SystemInformation.VerticalScrollBarWidth, available);
             Font = new Font("Microsoft YaHei UI", 9f);
 
             Label title = new Label();
@@ -1207,7 +1116,7 @@ class Hit
             Controls.Add(title);
 
             Label sub = new Label();
-            sub.Text = "更改后立即生效，自动保存在安装目录的 config.json";
+            sub.Text = "保存后立即生效。智能模式会优先使用系统解析，必要时才接管。";
             sub.ForeColor = P.Dim; sub.BackColor = P.Bg; sub.AutoSize = true;
             sub.Location = Pt(26, 52);
             Controls.Add(sub);
@@ -1218,11 +1127,11 @@ class Hit
             cardA.Location = Pt(24, 82); cardA.Size = S(572, 150);
             Controls.Add(cardA);
 
-            cbAuto = MakeCheck(cardA, "登录 Windows 时自动启动 HTTPS 域名选路助手", 20, 14);
+            cbAuto = MakeCheck(cardA, "登录 Windows 时自动启动", 20, 14);
             rbTask = MakeRadio(cardA, "计划任务（推荐）：最高权限静默启动，写 hosts 不弹 UAC", 40, 46);
             rbRun = MakeRadio(cardA, "当前用户登录启动（注册表 Run）：写 hosts 时会请求管理员权限", 40, 74);
             Label hintA = new Label();
-            hintA.Text = "只保留选中的一种自启方式；卸载软件时会自动清理。";
+            hintA.Text = "卸载时会自动清理启动项。";
             hintA.ForeColor = P.Dim2; hintA.BackColor = P.Panel; hintA.AutoSize = true;
             hintA.Font = new Font("Microsoft YaHei UI", 8.5f);
             hintA.Location = Pt(21, 108);
@@ -1236,14 +1145,14 @@ class Hit
             cardB.Location = Pt(24, 246); cardB.Size = S(572, 220);
             Controls.Add(cardB);
 
-            Label l1 = MakeCardLabel(cardB, "检测周期", 20, 14);
+            Label l1 = MakeCardLabel(cardB, "常规检测周期", 20, 14);
             nudInterval = MakeNud(cardB, 20, 38, 5, 120);
-            Label d1 = MakeDesc(cardB, "秒 · 每隔多久重新探测一次候选 IP 并重新选路（5–120）", 112, 42);
+            Label d1 = MakeDesc(cardB, "秒    每轮重新检测候选地址（5–120 秒）", 112, 42);
             Label l2 = MakeCardLabel(cardB, "加快重试间隔", 20, 78);
             nudRetry = MakeNud(cardB, 20, 102, 2, 15);
-            Label d2 = MakeDesc(cardB, "秒 · 有域名没有健康 IP 时的重试频率，如校园网认证中（2–15）", 112, 106);
+            Label d2 = MakeDesc(cardB, "秒    仅在没有健康地址时使用（2–15 秒）", 112, 106);
             cbNet = MakeCheck(cardB, "换网后重新选路", 20, 146);
-            cbDiscover = MakeCheck(cardB, "自动发现 CC Switch / Claude / Codex 域名", 190, 146);
+            cbDiscover = MakeCheck(cardB, "自动发现应用配置中的域名", 302, 146);
 
             cbSmart = MakeCheck(cardB, "智能接管（优先系统解析）", 20, 180);
             cbIpv6 = MakeCheck(cardB, "启用 IPv6 候选地址", 302, 180);
@@ -1255,7 +1164,7 @@ class Hit
             Controls.Add(cardC);
 
             lblAbout = new Label();
-            lblAbout.Text = "HTTPS 域名选路助手";
+            lblAbout.Text = "接口诊断";
             lblAbout.Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold);
             lblAbout.ForeColor = P.Txt; lblAbout.BackColor = P.Panel; lblAbout.AutoSize = true;
             lblAbout.Location = Pt(20, 14);
@@ -1274,7 +1183,7 @@ class Hit
 
             // ---- 底部按钮 ----
             btnSave = new Button();
-            btnSave.Text = "保存"; btnSave.Size = S(104, 34); btnSave.Location = Pt(492, 626);
+            btnSave.Text = "保存设置"; btnSave.Size = S(104, 34); btnSave.Location = Pt(492, 626);
             btnSave.BackColor = P.Ink; btnSave.ForeColor = Color.White; btnSave.FlatStyle = FlatStyle.Flat;
             btnSave.FlatAppearance.BorderSize = 0;
             btnSave.Click += delegate { SaveAll(); };
@@ -1365,7 +1274,7 @@ class Hit
                 cbAuto.Checked = auto;
                 rbRun.Checked = runMode; rbTask.Checked = !runMode;
                 rbTask.Enabled = rbRun.Enabled = auto;
-                lblAbout.Text = "HTTPS 域名选路助手  v" + (data.version ?? "?");
+                lblAbout.Text = "接口诊断";
                 lblStatus.Text = "守护状态：在线" + (data.elevated ? " · 管理员权限" : " · 只读模式（无管理员权限）")
                     + "\r\n安装目录：" + (data.dir ?? "-");
                 btnSave.Enabled = true;
@@ -1727,7 +1636,7 @@ class Hit
 
         void DoRemove(string host)
         {
-            DialogResult r = MessageBox.Show(this, "从监控列表移除 " + host + "？（同时会从 hosts 移除它的固定映射）", "HTTPS 域名选路助手", MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
+            DialogResult r = MessageBox.Show(this, "从监控域名移除 " + host + "？（同时会从 hosts 移除它的固定映射）", "HTTPS 域名选路助手", MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
             if (r != DialogResult.OK) return;
             PostAction("/api/domains/remove", "{\"host\":" + js.Serialize(host) + "}", "移除失败", false);
         }

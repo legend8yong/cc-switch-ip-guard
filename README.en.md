@@ -6,7 +6,7 @@ An independent Windows utility, unaffiliated with and not endorsed by the CC Swi
 
 [简体中文](README.md) · [Download for Windows](https://github.com/legend8yong/https-host-selector/releases/latest) · [Changelog](CHANGELOG.md)
 
-When a hostname has multiple IPv4 or IPv6 addresses, HTTPS Host Selector tests TLS handshakes, checks the certificate against the hostname and ranks candidates by latency, jitter and failures. It maintains a marked section of the Windows hosts file. The desktop interface is in Chinese.
+When a hostname has multiple IPv4 or IPv6 addresses, HTTPS Host Selector tests TLS handshakes, checks the certificate against the hostname and ranks candidates by latency, jitter and failures. It maintains a marked section of the Windows hosts file. The desktop interface is in Chinese. Use the IPv4 and IPv6 tabs to filter candidates without changing routing. The highlighted row indicates a pinned address.
 
 ![Desktop showing the selected IP and TLS times for six sample addresses](docs/desktop.png)
 

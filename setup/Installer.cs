@@ -14,7 +14,7 @@ namespace CCGuardSetup
 {
     static class InstallerCore
     {
-        public const string Version = "1.9.0";
+        public const string Version = "1.9.1";
         public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\CCSwitchIpGuard";
 
         public static string DefaultDir()
