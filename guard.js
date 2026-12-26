@@ -28,7 +28,7 @@ const DIR = (() => {
   } catch (_) {}
   return path.dirname(process.execPath);
 })();
-const VERSION = '1.9.1';
+const VERSION = '1.10.0';
 const ARGS = new Set(process.argv.slice(1).map((a) => String(a).toLowerCase()));
 let IS_SEA = false;
 try { IS_SEA = require('node:sea').isSea(); } catch (_) {}
@@ -112,6 +112,7 @@ function saveDomainPrefs() {
 }
 
 const DEFAULTS = {
+  adaptiveChecks: true, poolLimit: 32,
   smartMode: true, ipv6: true,
   autoDiscover: true, domains: [], dohFallback: true,
   apiDiagnostics: true,
@@ -150,7 +151,7 @@ function loadConfig() {
   try {
     const user = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8').replace(/^\uFEFF/, ''));
     if (!user || typeof user !== 'object' || Array.isArray(user)) throw Error('config.json');
-    for (const key of ['smartMode','ipv6','autoDiscover','dohFallback','apiDiagnostics','proxyDiagnostics']) {
+    for (const key of ['adaptiveChecks','smartMode','ipv6','autoDiscover','dohFallback','apiDiagnostics','proxyDiagnostics']) {
       if (key in user && typeof user[key] !== 'boolean') throw Error(key);
     }
     for (const key of ['domains','dnsServers','extraDnsServers','skipDomains']) {
@@ -163,6 +164,9 @@ function loadConfig() {
   }
 }
 const CFG = loadConfig();
+CFG.poolLimit=clampNum(CFG.poolLimit,4,128,32);
+CFG.intervalMs=clampNum(CFG.intervalMs,5000,120000,10000);
+CFG.fastRetryMs=clampNum(CFG.fastRetryMs,2000,15000,3000);
 
 // ---------------- 日志 ----------------
 try {
@@ -368,8 +372,8 @@ async function queryRecords(server, host, family) {
   try {
     const r = new dns.promises.Resolver({ timeout: 2000, tries: 1 });
     r.setServers([server]);
-    const ips = family === 6 ? await r.resolve6(host) : await r.resolve4(host);
-    return ips.filter(ip => validIP(ip) && net.isIP(ip) === family);
+    const ips = family === 6 ? await r.resolve6(host,{ttl:true}) : await r.resolve4(host,{ttl:true});
+    return ips.filter(r => validIP(r.address) && net.isIP(r.address) === family);
   } catch { return []; }
 }
 
@@ -433,8 +437,9 @@ async function expandPool(host, queries) {
     const types = baseline || i === 0 ? families : [families[i % families.length]];
     await Promise.all(types.map(async family => {
       const ips = await queryRecords(server, host, family);
-      for (const ip of ips) {
-        set.add(ip);
+      for (const record of ips) {
+        const ip=record.address || record;
+        recordAddress(host,set,ip,record.ttl,Date.now());
         received.add(family);
         if (baseline) system.add(ip);
       }
@@ -443,7 +448,7 @@ async function expandPool(host, queries) {
   if (!received.size && CFG.dohFallback !== false) {
     const ep = DOH_ENDPOINTS[dohCursor++ % DOH_ENDPOINTS.length];
     await Promise.all(families.map(async family => {
-      for (const ip of await dohLookup(ep, host, family)) set.add(ip);
+      for (const ip of await dohLookup(ep, host, family)) recordAddress(host,set,ip,null,Date.now());
     }));
   }
   baselines.set(host, system);
@@ -498,10 +503,93 @@ function getHealth(host) {
   return health.get(host);
 }
 
-async function probeHost(host) {
+// Scheduling is per domain. Only a completed probe round advances its counters.
+const plans = new Map(), poolInfo = new Map();
+function scheduleDomain(host, now, failed) {
+  const prior=plans.get(host);
+  const decision=decisions.get(host);
+  const ip=pinned.get(host)?.ip || decision?.systemIp;
+  const waiting=decision?.slow===1 || (decision?.recovered>0 && decision.recovered<3);
+  // DNS round-robin can rotate the reference IP while the system route stays healthy.
+  const fixed=pinned.get(host)?.ip;
+  const changed=!prior || prior.fixed!==fixed || prior.failed || prior.at>now;
+  const stableSince=failed || waiting || changed ? now : prior.stableSince;
+  const age=now-stableSince;
+  let interval=CFG.intervalMs;
+  if (failed) interval=CFG.fastRetryMs;
+  else if (CFG.adaptiveChecks) interval=waiting || changed ? 5000 :
+    age>=3600000 ? 180000 : age>=600000 ? 60000 : 30000;
+  plans.set(host,{ip,fixed,at:now,stableSince,failed,interval,due:now+interval});
+}
+function dueNow(plan,now) {
+  return !plan || now<plan.at || now>=plan.due;
+}
+function infoFor(host) {
+  if(!poolInfo.has(host)) poolInfo.set(host,{expiry:new Map(),blocked:new Map()});
+  return poolInfo.get(host);
+}
+function recordAddress(host, set, ip, ttl, now) {
+  if (!validIP(ip)) return;
+  const meta=infoFor(host);
+  set.add(ip);
+  // Keep a short grace period for rotating answers. Each retained IP still needs TLS validation.
+  meta.expiry.set(ip,now+1000*(Number.isFinite(ttl)?Math.min(900,Math.max(60,ttl)):900));
+}
+function maintainPool(host, now, force) {
+  const set=pool.get(host);
+  if (!set) return;
+  const meta=infoFor(host), table=getHealth(host);
+  const limit=clampNum(CFG.poolLimit,4,128,32);
+  const system=baselines.get(host) || new Set();
+  const protectedIP=ip=>ip===manualPins.get(host) || ip===pinned.get(host)?.ip;
+  for (const [ip,end] of meta.blocked) if(now>=end || force) meta.blocked.delete(ip);
+  const available = new Set(set);
+  for (const ip of set) {
+    if (!meta.expiry.has(ip)) meta.expiry.set(ip,now+600000);
+    const healthRow=table.get(ip);
+    if (protectedIP(ip) && healthRow?.ok!==false) continue;
+    if (healthRow?.failStreak>=3 && !force) {
+      if (!meta.blocked.has(ip)) meta.blocked.set(ip,now+300000);
+    }
+    if (meta.expiry.get(ip)<=now || meta.blocked.has(ip)) set.delete(ip);
+  }
+  const rank=ip=>protectedIP(ip)?0:system.has(ip)?1:table.get(ip)?.ok?2:table.has(ip)?4:3;
+  if(set.size>limit) {
+    const sorted=[...set].sort((a,b)=>rank(a)-rank(b) ||
+      (table.get(a)?.score??Infinity)-(table.get(b)?.score??Infinity) ||
+      meta.expiry.get(b)-meta.expiry.get(a));
+    // Leave a place for each address family when available.
+    const keep=new Set(sorted.filter(protectedIP));
+    for (const family of [4,6]) {
+      const ip=sorted.find(a=>net.isIP(a)===family);
+      if(ip) keep.add(ip);
+    }
+    const trial=sorted.find(ip=>!table.has(ip));
+    if(trial && keep.size<limit && !sorted.slice(0,limit).some(ip=>!table.has(ip))) keep.add(trial);
+    for(const ip of sorted) if(keep.size<limit) keep.add(ip);
+    for(const ip of set) if(!keep.has(ip)) set.delete(ip);
+  }
+  // If all answers failed, allow one retry instead of waiting through the entire cooldown.
+  if(!set.size && meta.blocked.size) {
+    const ip=[...meta.blocked.keys()].find(ip=>available.has(ip) && meta.expiry.get(ip)>now);
+    if(ip) {set.add(ip);meta.blocked.delete(ip);}
+  }
+  for(const ip of meta.expiry.keys()) if(!set.has(ip)) meta.expiry.delete(ip);
+  for(const ip of table.keys()) if(!set.has(ip)) table.delete(ip);
+  for(const ip of system) if(!set.has(ip)) system.delete(ip);
+  while(meta.blocked.size>limit*2) meta.blocked.delete(meta.blocked.keys().next().value);
+}
+
+async function probeHost(host, force=true) {
   const ips = [...(pool.get(host) || [])];
   const table = getHealth(host);
-  await Promise.all(ips.map(async (ip) => {
+  const now=Date.now();
+  const primary=plans.get(host)?.ip;
+  const focus=new Set([primary,manualPins.get(host),pinned.get(host)?.ip,...(baselines.get(host)||[])]);
+  const best=choosePin(host);
+  if(best) focus.add(best.ip);
+  const pending=[];
+  async function probe(ip) {
     const prev = table.get(ip) || { failStreak: 0, ok: false };
     let r = await tlsProbe(ip, host, CFG.probeTimeoutMs);
     // 之前是好的却偶发失败：立刻复测一次，避免把偶发抖动当成掉线而频繁换 IP
@@ -509,7 +597,20 @@ async function probeHost(host) {
     if (retried) r = await tlsProbe(ip, host, CFG.probeTimeoutMs);
     const failStreak = r.ok ? 0 : (prev.failStreak || 0) + 1;
     table.set(ip, { ...measure(prev,r,retried), ok: r.ok, ms: r.ok ? r.ms : null, failStreak, error: r.error, code: r.code, checkedAt: Date.now() });
-  }));
+  }
+  const checks=[];
+  for(const ip of ips) {
+    const last=table.get(ip);
+    if(force || !CFG.adaptiveChecks || !last || focus.has(ip) ||
+       now<last.checkedAt || now-last.checkedAt>=300000) checks.push(probe(ip));
+    else pending.push(ip);
+  }
+  await Promise.all(checks);
+  // A cached backup cannot take over until freshly tested. Refresh all on primary failure.
+  if(pending.length && ((primary && !table.get(primary)?.ok) ||
+      pending.includes(choosePin(host)?.ip) || ![...focus].some(ip=>table.get(ip)?.ok))) {
+    await Promise.all(pending.map(probe));
+  }
   // 清理已经不在池子里的
   for (const ip of [...table.keys()]) if (!ips.includes(ip)) table.delete(ip);
 }
@@ -807,7 +908,9 @@ function snapshotState(domains, pins) {
       enabled: d.enabled !== false,
       sources: d.sources,
       providers: d.providers,
-      routeSummary: routeSummary(host,p.pinnedIp),
+      routeSummary: routeSummary(host,p.pinnedIp || decision?.systemIp),
+      checkIntervalMs:plans.get(host)?.interval, nextCheckAt:plans.get(host)?.due,
+      lastCheckAt:plans.get(host)?.at, poolLimit:CFG.poolLimit, adaptiveChecks:CFG.adaptiveChecks,
       candidateCount: cands.length,
       healthyCount: cands.filter((c) => c.ok).length,
       candidates: cands,
@@ -845,14 +948,14 @@ function saveState(s) {
 let currentDomains = new Map();
 let tickPromise = null;
 
-function tick() {
+function tick(force=true) {
   if (paused || stopping || switching) return Promise.resolve();
   if (tickPromise) return tickPromise;
-  tickPromise = doTick().finally(() => { tickPromise = null; });
+  tickPromise = doTick(force).finally(() => { tickPromise = null; });
   return tickPromise;
 }
 
-async function doTick() {
+async function doTick(force) {
   const round = generation;
   try {
     const allDomains = collectDomains();
@@ -860,16 +963,19 @@ async function doTick() {
     // 只监控被勾选的域名（多选列表里 enabled=true 的）
     const domains = new Map([...allDomains].filter(([, d]) => d.enabled !== false));
 
+    const start=Date.now();
+    const due=new Set([...domains.keys()].filter(h=>force || dueNow(plans.get(h),start)));
     // 1) DNS 扩池（只对被勾选的域名；并行查询。首次/换网后池为空时一次多查几轮；每 6 轮再做一次全量刷新）
     const fullRound = ((state.tickCount || 0) % 6) === 5;
-    await Promise.all([...domains.keys()].map((host) => {
+    await Promise.all([...due].map((host) => {
       if (!pool.has(host)) seedNetwork(host,Date.now());
       const first = !pool.has(host) || pool.get(host).size === 0;
-      const n = first ? 16 : (fullRound ? Math.max(CFG.dnsQueriesPerTick, 12) : CFG.dnsQueriesPerTick);
+      const n = !force && plans.get(host)?.failed ? Math.min(3,CFG.dnsQueriesPerTick) :
+        first ? 16 : (fullRound ? Math.max(CFG.dnsQueriesPerTick, 12) : CFG.dnsQueriesPerTick);
       return expandPool(host, n);
     }));
     if (round !== generation || (CFG.autoNetworkSwitch && netSignature() !== netSig)) return;
-    for (const map of [baselines,decisions]) for (const h of map.keys()) if (!domains.has(h)) map.delete(h);
+    for (const map of [baselines,decisions,plans,poolInfo]) for (const h of map.keys()) if (!domains.has(h)) map.delete(h);
     for (const host of diagnostics.keys()) if (!domains.has(host)) diagnostics.delete(host);
     for (const host of recent.keys()) if (!domains.has(host)) recent.delete(host);
     // 清理已不再出现 / 已取消勾选的域名状态（被取消勾选的域名从 hosts 里移除）
@@ -888,16 +994,24 @@ async function doTick() {
     for (const host of [...manualPins.keys()]) if (!domains.has(host)) manualPins.delete(host);
 
     // 2) 健康探测
-    await Promise.all([...domains.keys()].map(async (host) => { await probeHost(host); }));
+    await Promise.all([...due].map(async host=>{
+      maintainPool(host,Date.now(),force);
+      await probeHost(host,force);
+      maintainPool(host,Date.now(),false);
+    }));
 
     if (round !== generation || (CFG.autoNetworkSwitch && netSignature() !== netSig)) return;
     const sampledAt = Date.now();
-    for (const host of domains.keys()) rememberHealthy(host, getHealth(host), sampledAt);
+    for (const host of due) rememberHealthy(host, getHealth(host), sampledAt);
     rememberNetwork(domains,sampledAt);
     // 3) 为每个域名选固定 IP
     const wantPins = {};
-    let anyNoHealth = false;
+
     for (const [host, d] of domains) {
+      if (!due.has(host)) {
+        if (pinned.has(host)) wantPins[host]=pinned.get(host).ip;
+        continue;
+      }
       const table = getHealth(host);
       let c = null;
       const mIp = manualPins.get(host);
@@ -925,7 +1039,7 @@ async function doTick() {
         } else c = choice;
       } else decisions.delete(host);
       if (!c) {
-        anyNoHealth = true;
+
         // 没有任何健康 IP：不要把死 IP 留在 hosts 里（移出区块，交回系统 DNS）
         if (pinned.has(host)) {
           const oldIp = pinned.get(host).ip;
@@ -958,30 +1072,25 @@ async function doTick() {
     applyHosts(wantPins);
 
     // 5) 落盘状态
+    for(const h of due) {
+      const old=plans.get(h)?.ip;
+      const failed=hostsError || ![...getHealth(h).values()].some(v=>v.ok) ||
+        (old && getHealth(h).get(old)?.ok===false);
+      scheduleDomain(h,Date.now(),!!failed);
+    }
     state = snapshotState(allDomains, wantPins);
-    for (const host of domains.keys()) {
+    for (const host of due) {
       const row=state.domains[host];
       diagnose(host,row.pinnedIp || row.systemIp);
       row.routeSummary=routeSummary(host,row.pinnedIp || row.systemIp);
     }
     state.tickCount++;
     saveState(state);
-    // 有域名当前没有健康 IP（例如刚换网、还在认证、网络未恢复）：3 秒后加快重试，恢复后几秒内自动重新固定
-    if (anyNoHealth) scheduleFastRetry();
   } catch (e) {
+    for (const [h,d] of currentDomains) if (d.enabled) scheduleDomain(h,Date.now(),true);
     log(`tick 异常: ${e && e.stack ? e.stack : e}`);
   }
 }
-let fastRetryTimer = null;
-function scheduleFastRetry() {
-  if (fastRetryTimer) return;
-  fastRetryTimer = setTimeout(() => {
-    fastRetryTimer = null;
-    if (!tickPromise) tick();
-  }, CFG.fastRetryMs || 3000);
-  if (fastRetryTimer && fastRetryTimer.unref) fastRetryTimer.unref();
-}
-
 // 配置变化快扫：域名集合 / 勾选状态变了就立刻触发一轮
 let lastDomainSig = '';
 function quickScan() {
@@ -992,9 +1101,10 @@ function quickScan() {
     return h + ':' + (d.active ? 1 : 0) + ':' + (d.enabled ? 1 : 0) + ':' + (d.custom ? 1 : 0);
   }).join('|');
   if (sig !== lastDomainSig) {
+    if (tickPromise) return;
     lastDomainSig = sig;
     log(`发现受监控地址: ${sig || '(空)'}`);
-    tick();
+    tick(false);
   }
 }
 
@@ -1047,7 +1157,7 @@ async function onNetworkChange(snapshot) {
     systemProxy = current?.proxy || {};
     diagnostics.clear();
     refreshDnsServers(current?.servers ?? []);
-    decisions.clear(); baselines.clear();
+    decisions.clear(); baselines.clear(); plans.clear(); poolInfo.clear();
     pool.clear();
     health.clear();
     pinned.clear();
@@ -1113,8 +1223,12 @@ function updateSettings(patch) {
       for (const row of Object.values(state.domains)) row.routeSummary = '';
     }
   }
-  let reroute = false;
-  for (const key of ['smartMode','ipv6','autoDiscover']) {
+  let reroute = 'intervalMs' in out || 'fastRetryMs' in out;
+  if ('poolLimit' in patch) {
+    CFG.poolLimit=raw.poolLimit=out.poolLimit=clampNum(patch.poolLimit,4,128,32);
+    reroute=true;
+  }
+  for (const key of ['adaptiveChecks','smartMode','ipv6','autoDiscover']) {
     if (typeof patch[key] === 'boolean' && CFG[key] !== patch[key]) {
       CFG[key] = raw[key] = out[key] = patch[key];
       reroute = true;
@@ -1122,6 +1236,7 @@ function updateSettings(patch) {
   }
   if (reroute) {
     decisions.clear();
+    plans.clear();
     baselines.clear();
     providersCache = null;
     fileCache.clear();
@@ -1137,6 +1252,7 @@ function settingsPayload() {
   return {
     ok: true, version: VERSION, dir: DIR, logFile: LOG_FILE, configFile: CONFIG_FILE, elevated: isElevated(),
     settings: {
+      adaptiveChecks: CFG.adaptiveChecks, poolLimit: CFG.poolLimit,
       intervalMs: CFG.intervalMs, fastRetryMs: CFG.fastRetryMs, netWatchMs: CFG.netWatchMs,
       smartMode: CFG.smartMode, ipv6: CFG.ipv6,
       autoDiscover: CFG.autoDiscover !== false,
@@ -1441,10 +1557,10 @@ async function isAlreadyRunning() {
   quickScan();
   await tick();
   // 动态周期调度：设置页修改「检测周期」后实时生效，无需重启
-  let lastQuick = Date.now(), lastTick = Date.now();
+  let lastQuick = Date.now();
   setInterval(() => {
     const now = Date.now();
     if (now - lastQuick >= Math.max(500, CFG.quickScanMs || 2000)) { lastQuick = now; quickScan(); }
-    if (now - lastTick >= Math.max(2000, CFG.intervalMs || 10000)) { lastTick = now; if (!tickPromise) tick(); }
+    if (!tickPromise && [...plans.values()].some(plan=>dueNow(plan,now))) tick(false);
   }, 400);
 })();

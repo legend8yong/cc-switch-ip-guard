@@ -167,11 +167,63 @@ async function tests() {
     queryRecords=origQuery;hasIPv6=origV6;DNS_SERVERS=savedDns;SYS_DNS=savedSys;
     console.log('PASS: dual stack, system baseline, takeover, recovery, IPv6 cache and fallback');
   }
+  {
+    const h='adaptive.test', start=Date.now();
+    const check=(time,fail,expected)=>{
+      scheduleDomain(h,start+time,fail);
+      const plan=plans.get(h);
+      assert.equal(plan.interval,expected);
+      assert(!dueNow(plan,plan.due-1));
+      assert(dueNow(plan,plan.due));
+    };
+    decisions.set(h,{systemIp:old});
+    check(0,false,5000);decisions.set(h,{systemIp:next});check(5000,false,30000);
+    check(600000,false,60000);check(3600000,false,180000);
+    check(3600001,true,3000);check(3603001,false,5000);
+    CFG.adaptiveChecks=false;check(3608001,false,CFG.intervalMs);CFG.adaptiveChecks=true;
+    decisions.set(h,{systemIp:old,slow:1});check(3609001,false,5000);
+    const set=new Set(), table=getHealth(h), v6='2001:db8::123';
+    pool.set(h,set);CFG.poolLimit=4;
+    for(let i=1;i<=40;i++) recordAddress(h,set,'192.0.2.'+i,1,start);
+    recordAddress(h,set,v6,120,start);
+    pinned.set(h,{ip:'192.0.2.39'});manualPins.set(h,'192.0.2.40');
+    maintainPool(h,start,false);
+    assert.equal(set.size,4);
+    assert(set.has(v6) && set.has('192.0.2.39') && set.has('192.0.2.40'));
+    maintainPool(h,start+61000,false);
+    assert.equal(set.size,3);
+    table.set(v6,{ok:false,failStreak:3});
+    maintainPool(h,start+62000,false);
+    assert(!set.has(v6));
+    recordAddress(h,set,v6,120,start+63000);
+    maintainPool(h,start+63000,false); assert(!set.has(v6));
+    recordAddress(h,set,v6,120,start+363000);
+    maintainPool(h,start+363000,false);assert(set.has(v6));
+    const originalProbe=tlsProbe, calls=[];
+    pinned.clear();manualPins.clear();plans.clear();decisions.clear();pool.clear();health.clear();poolInfo.clear();
+    CFG.poolLimit=32;
+    pool.set(h,new Set([old,next]));
+    baselines.set(h,new Set([old]));
+    const stats=getHealth(h);
+    for (const ip of [old,next]) stats.set(ip,{ok:true,ms:20,score:ip===old?20:50,checkedAt:Date.now()});
+    plans.set(h,{ip:old});
+    tlsProbe=async ip=>{calls.push(ip);return {ok:true,ms:20};};
+    await probeHost(h,false);
+    assert.equal(calls.join(','),old);
+    calls.length=0;
+    tlsProbe=async ip=>{calls.push(ip);return {ok:false,error:'test'};};
+    await probeHost(h,false);
+    assert(calls.includes(next));
+    assert.equal(choosePin(h),null);
+    tlsProbe=originalProbe;
+    plans.clear();baselines.clear();pool.clear();health.clear();
+    console.log('PASS: adaptive tiers, fixed mode, bounded dual-stack pool, expiry, cooldown and backup revalidation');
+  }
   CFG.smartMode=false;
   let writes=[], probes=[], chosen=old;
   collectDomains=()=>new Map([[host,{enabled:true}]]);
   saveState=()=>{};
-  scheduleFastRetry=()=>{};
+
   applyHosts=pins=>{writes.push(pins[host]);lastHostsBlock=Object.entries(pins).map(([h,ip])=>ip+' '+h);};
   expandPool=async h=>{if(!pool.has(h))pool.set(h,new Set());if(chosen)pool.get(h).add(chosen);};
   tlsProbe=async ip=>{probes.push(ip);return {ok:true,ms:10};};
@@ -232,6 +284,19 @@ async function tests() {
   assert(state.domains[host].manual);
   manualPins.clear();
   await check(undefined);
+  {
+    const second='second.test', observed=[];
+    collectDomains=()=>new Map([[host,{enabled:true}],[second,{enabled:true}]]);
+    const stablePlan=plans.get(host);
+    expandPool=async h=>{observed.push(h);pool.set(h,new Set());};
+    await tick(false);
+    assert.equal(observed.join(','),second);
+    assert.equal(plans.get(second).interval,CFG.fastRetryMs);
+    assert.equal(plans.get(host),stablePlan);
+    await tick();
+    assert(observed.includes(host));
+    console.log('PASS: per-domain scheduling, independent retries and forced full refresh');
+  }
   console.log('PASS: smart mode end-to-end, manual IPv6 pin and release');
   console.log('PASS: switch, DNS outage, stale tick, revalidation, failure, expiry, limit');
 }

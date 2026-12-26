@@ -46,6 +46,10 @@ namespace CCGuard
         public bool systemRoute { get; set; }
         public string systemIp { get; set; }
         public int? systemMs { get; set; }
+        public long lastCheckAt { get; set; }
+        public int checkIntervalMs { get; set; }
+        public int poolLimit { get; set; }
+        public bool adaptiveChecks { get; set; }
         public string routeReason { get; set; }
         public bool smartMode { get; set; }
         public string pinnedIp { get; set; }
@@ -749,6 +753,8 @@ class Hit
                     detail = "系统候选 " + d.systemMs + " ms    /    " + detail;
                 if (pinned && !String.IsNullOrEmpty(d.pinnedSince))
                     detail += "    ·    已固定 " + FmtDur((DateTime.Now-ParseIso(d.pinnedSince)).TotalSeconds);
+                if(d.checkIntervalMs>0)
+                    detail = (d.adaptiveChecks?"自适应":"固定周期") + " " + (d.checkIntervalMs/1000) + " 秒    ·    地址池 " + cands.Length + "/" + d.poolLimit + "    /    " + detail;
                 Gfx.T(g,Gfx.Clip(g,detail,fSmall,cw-(d.manual ? 168 : 44)),fSmall,soft,left,y+121);
                 if (d.manual) DrawButton(g,hits,"恢复自动选路",right-102,y+117,26,false,!busy && !st.paused,"auto:"+host,fSmall);
                 y += h + 21;
@@ -818,10 +824,11 @@ class Hit
                     Color blue=Color.FromArgb(56,80,171);
                     DrawTag(g,v6?"IPv6":"IPv4",x0+14,rowY+(stacked?8:17),v6?blue:P.AccTxt,
                         v6?Color.FromArgb(235,239,255):P.AccBg,v6?Color.FromArgb(213,221,251):P.AccLine);
-                    bool caption=reference || !c.ok;
+                    bool cached=c.checkedAt.HasValue && d.lastCheckAt>c.checkedAt.Value+15000;
+                    bool caption=reference || !c.ok || cached;
                     float textY=rowY+(stacked?8:caption?8:17);
                     DrawAddress(g,c.ip,fMonoCard,c.ok?P.Txt:P.Dim,addressX,textY,stacked?cw-100:tlsX-addressX-12);
-                    string status=c.ok ? "系统候选" : (c.error??"连接失败");
+                    string status=c.ok ? (reference?"系统候选":"上次检测 "+Ago(c.checkedAt)) : (c.error??"连接失败");
                     if(caption) Gfx.T(g,Gfx.Clip(g,status,fTiny,tlsX-addressX-8),fTiny,c.ok?P.AccTxt:P.BadTxt,addressX,rowY+(stacked?39:29));
                     Gfx.T(g,c.ok && c.ms.HasValue? c.ms+" ms":"失败",fBody,c.ok?P.Txt:P.BadTxt,tlsX,mid-9);
                     if(wide && c.ok){
@@ -1025,6 +1032,8 @@ class Hit
     }
     public class SettingsData
     {
+        public int poolLimit { get; set; }
+        public bool adaptiveChecks { get; set; }
         public int intervalMs { get; set; }
         public int fastRetryMs { get; set; }
         public int netWatchMs { get; set; }
@@ -1084,9 +1093,9 @@ class Hit
         readonly float sc;
         readonly JavaScriptSerializer js = new JavaScriptSerializer();
         SettingsRoot data;
-        CheckBox cbAuto, cbNet, cbApi, cbProxy, cbDiscover, cbSmart, cbIpv6;
+        CheckBox cbAuto, cbNet, cbApi, cbProxy, cbDiscover, cbSmart, cbIpv6, cbAdaptive;
         RadioButton rbTask, rbRun;
-        NumericUpDown nudInterval, nudRetry;
+        NumericUpDown nudInterval, nudRetry, nudPool;
         Label lblAbout, lblStatus;
         Button btnSave, btnCancel;
 
@@ -1102,7 +1111,7 @@ class Hit
             MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
             BackColor = P.Bg; AutoScaleMode = AutoScaleMode.None;
-            ClientSize = S(620, 678);
+            ClientSize = S(620, 724);
             AutoScroll = true;
             int available = Screen.FromPoint(System.Windows.Forms.Cursor.Position).WorkingArea.Height - 60;
             if (ClientSize.Height > available) ClientSize = new Size(ClientSize.Width + SystemInformation.VerticalScrollBarWidth, available);
@@ -1142,25 +1151,30 @@ class Hit
             // ---- 卡片 B：守护设置 ----
             CardPanel cardB = new CardPanel();
             cardB.Radius = 10f * sc;
-            cardB.Location = Pt(24, 246); cardB.Size = S(572, 220);
+            cardB.Location = Pt(24, 246); cardB.Size = S(572, 266);
             Controls.Add(cardB);
 
-            Label l1 = MakeCardLabel(cardB, "常规检测周期", 20, 14);
+            Label l1 = MakeCardLabel(cardB, "固定检测周期", 20, 14);
             nudInterval = MakeNud(cardB, 20, 38, 5, 120);
-            Label d1 = MakeDesc(cardB, "秒    每轮重新检测候选地址（5–120 秒）", 112, 42);
+            Label d1 = MakeDesc(cardB, "秒    关闭自适应后生效，开启时按稳定性调整至 5–180 秒", 112, 42);
             Label l2 = MakeCardLabel(cardB, "加快重试间隔", 20, 78);
             nudRetry = MakeNud(cardB, 20, 102, 2, 15);
-            Label d2 = MakeDesc(cardB, "秒    仅在没有健康地址时使用（2–15 秒）", 112, 106);
+            Label d2 = MakeDesc(cardB, "秒    当前线路异常或无可用地址时重试（2–15 秒）", 112, 106);
             cbNet = MakeCheck(cardB, "换网后重新选路", 20, 146);
             cbDiscover = MakeCheck(cardB, "自动发现应用配置中的域名", 302, 146);
 
             cbSmart = MakeCheck(cardB, "智能接管（优先系统解析）", 20, 180);
             cbIpv6 = MakeCheck(cardB, "启用 IPv6 候选地址", 302, 180);
 
+            cbAdaptive = MakeCheck(cardB, "自适应检测频率", 20, 222);
+            cbAdaptive.CheckedChanged += delegate { nudInterval.Enabled = !cbAdaptive.Checked; };
+            MakeCardLabel(cardB, "每域名候选上限", 302, 222);
+            nudPool = MakeNud(cardB, 458, 218, 4, 128);
+
             // ---- 卡片 C：关于 ----
             CardPanel cardC = new CardPanel();
             cardC.Radius = 10f * sc;
-            cardC.Location = Pt(24, 480); cardC.Size = S(572, 128);
+            cardC.Location = Pt(24, 526); cardC.Size = S(572, 128);
             Controls.Add(cardC);
 
             lblAbout = new Label();
@@ -1183,14 +1197,14 @@ class Hit
 
             // ---- 底部按钮 ----
             btnSave = new Button();
-            btnSave.Text = "保存设置"; btnSave.Size = S(104, 34); btnSave.Location = Pt(492, 626);
+            btnSave.Text = "保存设置"; btnSave.Size = S(104, 34); btnSave.Location = Pt(492, 672);
             btnSave.BackColor = P.Ink; btnSave.ForeColor = Color.White; btnSave.FlatStyle = FlatStyle.Flat;
             btnSave.FlatAppearance.BorderSize = 0;
             btnSave.Click += delegate { SaveAll(); };
             Controls.Add(btnSave);
 
             btnCancel = new Button();
-            btnCancel.Text = "取消"; btnCancel.Size = S(88, 34); btnCancel.Location = Pt(394, 626);
+            btnCancel.Text = "取消"; btnCancel.Size = S(88, 34); btnCancel.Location = Pt(394, 672);
             btnCancel.BackColor = P.Panel; btnCancel.ForeColor = P.Txt; btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.FlatAppearance.BorderColor = P.Line2;
             btnCancel.DialogResult = DialogResult.Cancel;
@@ -1264,6 +1278,9 @@ class Hit
                 nudRetry.Value = ClampInt((int)Math.Round(data.settings.fastRetryMs / 1000.0), 2, 15);
                 cbNet.Checked = data.settings.autoNetworkSwitch;
                 cbDiscover.Checked = data.settings.autoDiscover;
+                cbAdaptive.Checked = data.settings.adaptiveChecks;
+                nudInterval.Enabled = !cbAdaptive.Checked;
+                nudPool.Value = ClampInt(data.settings.poolLimit,4,128);
                 cbSmart.Checked = data.settings.smartMode;
                 cbIpv6.Checked = data.settings.ipv6;
                 cbApi.Checked = data.settings.apiDiagnostics;
@@ -1299,6 +1316,8 @@ class Hit
                 patch["fastRetryMs"] = (int)nudRetry.Value * 1000;
                 patch["autoNetworkSwitch"] = cbNet.Checked;
                 patch["autoDiscover"] = cbDiscover.Checked;
+                patch["adaptiveChecks"] = cbAdaptive.Checked;
+                patch["poolLimit"] = (int)nudPool.Value;
                 patch["smartMode"] = cbSmart.Checked;
                 patch["ipv6"] = cbIpv6.Checked;
                 patch["apiDiagnostics"] = cbApi.Checked;

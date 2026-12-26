@@ -10,6 +10,12 @@ When a hostname has multiple IPv4 or IPv6 addresses, HTTPS Host Selector tests T
 
 ![Desktop showing the selected IP and TLS times for six sample addresses](docs/desktop.png)
 
+## Adaptive checks and bounded address pools
+
+Each domain starts with a 5-second follow-up. Normal checks run every 30 seconds, then every 60 or 180 seconds after 10 minutes or an hour of stability. A detected failure triggers a faster retry (3 seconds by default). Longer intervals can delay fault detection. Secondary addresses are sampled less often and revalidated before failover. Use **立即检测** to refresh all candidates.
+
+The combined IPv4 and IPv6 pool defaults to 32 addresses per domain. Change the limit (4–128) or disable adaptive checks under **设置**.
+
 ## Smart mode and IPv6
 
 Both settings default to on. The best healthy result from the network adapters’ DNS servers is an estimate of the system route. Two consecutive rounds with no usable system candidate or a gain of at least 60 ms and 35% trigger takeover if an alternative is healthy. Three recovery rounds release the mapping. Manual pins take priority. Disable smart mode to restore automatic pinning. Disable IPv6 candidates for IPv4-only clients.

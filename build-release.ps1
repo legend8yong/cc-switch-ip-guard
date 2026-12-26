@@ -1,14 +1,14 @@
-﻿# HTTPS 域名选路助手 - 发布打包脚本（v1.9.1，普通用户可打包）
+﻿# HTTPS 域名选路助手 - 发布打包脚本（v1.10.0，普通用户可打包）
 #   1) 生成应用图标 app.ico
 #   2) 编译原生界面 CCSwitchIpGuardUi.exe（带图标）
 #   3) Node SEA 打包守护主程序 CCSwitchIpGuard.exe
 #   4) 编译 Uninstall.exe（安装态卸载器）与 Setup 安装程序（内嵌全部组件）
-#   5) 产出 dist\HTTPSHostSelector-Setup-1.9.1.exe 与 dist\HTTPSHostSelector-1.9.1-portable.zip
+#   5) 产出 dist\HTTPSHostSelector-Setup-1.10.0.exe 与 dist\HTTPSHostSelector-1.10.0-portable.zip
 # 日志写入同目录 release-build.log
 $ErrorActionPreference = 'Stop'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $logFile = Join-Path $dir 'release-build.log'
-$ver = '1.9.1'
+$ver = '1.10.0'
 
 function Log($msg) {
   $line = "$(Get-Date -Format o)  $msg"

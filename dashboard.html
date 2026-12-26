@@ -289,6 +289,7 @@ function renderMain(st) {
         '</div>' +
         '<div class="hero-sub">固定时间：' + esc(sinceTxt) + ' &nbsp;·&nbsp; 最近检测：' + esc(st.updatedAt ? ago(new Date(st.updatedAt).getTime()) : '-') +
           (d.pinnedIp ? '<br>hosts 条目：<code>' + esc(d.pinnedIp) + ' ' + esc(host) + '</code>' : '') + '</div>' +
+        (d.checkIntervalMs ? '<div class="hero-sub">' + (d.adaptiveChecks ? '自适应' : '固定周期') + ' ' + d.checkIntervalMs/1000 + ' 秒 · 地址池 ' + cands.length + '/' + d.poolLimit + '</div>' : '') +
         (d.routeReason ? '<div class="hero-sub">' + esc(d.routeReason) + (d.systemIp ? ' · 系统候选 ' + esc(d.systemIp) + ' · ' + d.systemMs + ' ms' : '') + '</div>' : '') +
         (d.routeSummary ? '<div class="hero-sub">' + esc(d.routeSummary) + '</div>' : '') +
         (d.note ? '<div class="hero-sub" style="color:#e3b341">⚠ ' + esc(d.note) + '</div>' : '') +
