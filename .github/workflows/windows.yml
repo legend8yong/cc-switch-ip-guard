@@ -1,0 +1,47 @@
+name: Windows build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.18.0'
+          architecture: x64
+          package-manager-cache: false
+      - name: Syntax and offline tests
+        run: |
+          node --check guard.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node network.test.js
+      - name: Build Windows packages
+        shell: powershell
+        run: .\build-release.ps1
+      - name: Verify portable archive and checksums
+        run: |
+          $files = Get-Content dist/SHA256SUMS.txt
+          if ($files.Count -ne 2) { throw 'Expected two packages' }
+          foreach ($line in $files) {
+            $hash, $file = $line -split '  ', 2
+            if ((Get-FileHash "dist/$file").Hash -ne $hash) { throw "Digest mismatch for $file" }
+          }
+          Expand-Archive -Path (Get-Item dist/*-portable.zip).FullName -DestinationPath verify
+          foreach ($name in @('LICENSE.txt','LICENSE-Node.txt')) {
+            if ((Get-FileHash $name).Hash -ne (Get-FileHash "verify/$name").Hash) { throw "License mismatch $name" }
+          }
+          $expected = node guard.js --version
+          $actual = & .\verify\CCSwitchIpGuard.exe --version
+          if (!$actual -or $actual -ne $expected) { throw 'Version mismatch' }
+          if (Test-Path verify/Uninstall.exe) { throw 'Unexpected installer uninstaller in portable ZIP' }

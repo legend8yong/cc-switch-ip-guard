@@ -1,0 +1,8 @@
+{
+  "autoDiscover": false,
+  "domains": [],
+  "extraDnsServers": [],
+  "dohFallback": false,
+  "apiDiagnostics": false,
+  "proxyDiagnostics": false
+}

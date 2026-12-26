@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CC Switch IP Guard</title>
+<style>
+  :root {
+    --bg:#0b1016; --bg2:#101722; --card:#141c26; --card2:#18212d; --line:#243244; --line2:#2f4157;
+    --txt:#e6edf3; --dim:#8b98a5; --dim2:#627182;
+    --ok:#3fb950; --ok-bg:#12261a; --bad:#f85149; --bad-bg:#2a1415; --warn:#d29922; --warn-bg:#2a2110;
+    --acc:#58a6ff; --acc-bg:#0f2a45; --cyan:#39c5cf;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; padding: 22px 22px 36px; color: var(--txt);
+    background: radial-gradient(1100px 500px at 15% -10%, #14263b 0%, transparent 55%), var(--bg);
+    font: 14px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1140px; margin: 0 auto; }
+  .mono { font-family: Consolas, "JetBrains Mono", ui-monospace, monospace; }
+
+  /* ---------- 顶部 ---------- */
+  header { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:16px; }
+  .brand { display:flex; align-items:center; gap:11px; }
+  .logo { width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg,#1f6feb,#39c5cf); display:flex; align-items:center; justify-content:center; box-shadow:0 0 18px #1f6feb55; }
+  .logo svg { width:20px; height:20px; }
+  .brand h1 { font-size:19px; margin:0; letter-spacing:.2px; font-weight:650; }
+  .ver { font-size:11px; color:var(--dim); border:1px solid var(--line); border-radius:10px; padding:1px 7px; margin-left:4px; vertical-align:2px; }
+  .steps { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .pill { display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:3px 10px; border-radius:999px; border:1px solid var(--line); color:var(--dim); background:#0e151e; white-space:nowrap; }
+  .pill.ok { color:#7ee787; border-color:#2ea04366; background:#12261a; }
+  .pill.bad { color:#ffa198; border-color:#f8514966; background:var(--bad-bg); }
+  .pill.warn { color:#e3b341; border-color:#d2992266; background:var(--warn-bg); }
+  .pill.acc { color:#79c0ff; border-color:#4493f866; background:var(--acc-bg); }
+  .dot { width:7px; height:7px; border-radius:50%; background:currentColor; display:inline-block; }
+  .live .dot { animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+  button { font-family:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line2); background:var(--card2); color:var(--txt); font-size:13px; padding:7px 14px; transition:.15s; }
+  button:hover:not(:disabled) { border-color:var(--acc); background:#1c2b3d; }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  button.primary { background:linear-gradient(180deg,#1f6feb,#1a5fd0); border-color:#388bfd; color:#fff; font-weight:600; }
+  button.primary:hover:not(:disabled) { background:linear-gradient(180deg,#2b7bf5,#1f6feb); }
+  button.ghost { background:transparent; }
+  button.sm { padding:4px 10px; font-size:12px; border-radius:6px; }
+
+  /* ---------- 域名标签 ---------- */
+  .tabs { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .tab { flex:1 1 280px; text-align:left; padding:11px 14px; border-radius:11px; border:1px solid var(--line); background:var(--card); cursor:pointer; transition:.15s; position:relative; overflow:hidden; }
+  .tab:hover { border-color:var(--line2); }
+  .tab.sel { border-color:var(--acc); background:linear-gradient(180deg,#13263c,#121b26); box-shadow:0 0 0 1px #58a6ff44, 0 6px 22px #0006; }
+  .tab .t-top { display:flex; align-items:center; gap:8px; justify-content:space-between; }
+  .tab .t-name { font-weight:600; font-size:15px; letter-spacing:.2px; }
+  .tab .t-ip { font-size:12px; color:var(--dim); margin-top:3px; }
+  .tab .t-ip b { color:#7ee787; font-weight:600; }
+  .tab .t-ip b.none { color:#ffa198; }
+
+  /* ---------- 卡片 ---------- */
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+  .hero { display:grid; grid-template-columns: 1fr 240px; gap:18px; margin-bottom:14px; }
+  @media (max-width: 780px) { .hero { grid-template-columns: 1fr; } }
+  .hero-left { display:flex; flex-direction:column; justify-content:center; }
+  .label { font-size:12px; color:var(--dim); letter-spacing:.4px; text-transform:uppercase; }
+  .big-ip { font-size:40px; font-weight:700; letter-spacing:.5px; line-height:1.15; margin:6px 0 2px; color:#7ee787; text-shadow:0 0 26px #3fb95044; word-break:break-all; }
+  .big-ip.none { color:#ffa198; text-shadow:none; font-size:28px; }
+  .hero-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .hero-sub { color:var(--dim); font-size:12px; margin-top:9px; }
+  .hero-sub code { color:#9fb0c3; background:#0c131b; border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-family:Consolas,monospace; }
+  .hero-actions { margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; }
+
+  .donut-box { display:flex; flex-direction:column; align-items:center; justify-content:center; border-left:1px dashed var(--line); }
+  .donut { position:relative; width:132px; height:132px; }
+  .donut svg { width:100%; height:100%; transform:rotate(-90deg); }
+  .donut .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .donut .center b { font-size:22px; line-height:1.1; }
+  .donut .center span { font-size:11px; color:var(--dim); }
+  .donut-legend { display:flex; gap:12px; margin-top:10px; font-size:12px; color:var(--dim); }
+  .lg-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:4px; }
+  @media (max-width: 780px) { .donut-box { border-left:none; border-top:1px dashed var(--line); padding-top:14px; } }
+
+  /* ---------- 候选区 ---------- */
+  .sec-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:22px 0 10px; }
+  .sec-title { font-size:15px; font-weight:650; display:flex; align-items:center; gap:8px; }
+  .sec-title .cnt { font-weight:500; color:var(--dim); font-size:12px; }
+  .legend { display:flex; gap:12px; font-size:12px; color:var(--dim); align-items:center; flex-wrap:wrap; }
+  .legend .pin-demo { width:16px; height:12px; border-radius:3px; display:inline-block; border:1.5px solid var(--acc); background:#0f2a45; margin-right:4px; vertical-align:-1px; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:11px; }
+  .ipc { position:relative; border-radius:12px; padding:13px 15px 12px; border:1px solid var(--line); background:var(--card); transition: transform .15s, border-color .15s, box-shadow .15s; overflow:hidden; }
+  .ipc.ok { border-color:#2ea04355; background:linear-gradient(180deg,#122219 0%, #121a20 70%); }
+  .ipc.bad { border-color:#f8514933; background:linear-gradient(180deg,#231416 0%, #17161c 70%); }
+  .ipc.sel { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc), 0 0 24px #1f6feb44; background:linear-gradient(180deg,#12283f 0%, #121a26 75%); }
+  .ipc.sel::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:linear-gradient(180deg,#58a6ff,#39c5cf); }
+  .ipc.ok:not(.sel):hover { transform:translateY(-1px); border-color:#58a6ff; box-shadow:0 6px 18px #0007; }
+  .ipc .row1 { display:flex; align-items:center; gap:8px; justify-content:space-between; }
+  .ipc .ip { font-family:Consolas, ui-monospace, monospace; font-size:16px; font-weight:600; letter-spacing:.2px; }
+  .ipc.bad .ip { color:#ffa198; }
+  .ipc .tags { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .tag { font-size:11px; padding:1px 8px; border-radius:999px; border:1px solid var(--line); color:var(--dim); white-space:nowrap; }
+  .tag.ok { color:#7ee787; border-color:#2ea04366; background:#12261a; }
+  .tag.bad { color:#ffa198; border-color:#f8514966; background:var(--bad-bg); }
+  .tag.acc { color:#79c0ff; border-color:#4493f866; background:var(--acc-bg); }
+  .tag.warn { color:#e3b341; border-color:#d2992266; background:var(--warn-bg); }
+
+  .bar-row { display:flex; align-items:center; gap:10px; margin-top:11px; }
+  .bar { flex:1; height:8px; border-radius:5px; background:#0b1118; overflow:hidden; border:1px solid #1d2938; }
+  .bar i { display:block; height:100%; border-radius:4px; transition: width .5s ease; background:linear-gradient(90deg,#2ea043,#7ee787); }
+  .bar i.mid { background:linear-gradient(90deg,#b0881f,#e3b341); }
+  .bar i.slow { background:linear-gradient(90deg,#a13a1a,#f0883e); }
+  .bar-row .ms { font-family:Consolas,monospace; font-size:13px; min-width:78px; text-align:right; color:#7ee787; font-weight:600; }
+  .ipc.bad .bar i { width:100% !important; background:repeating-linear-gradient(45deg,#3a1a1c,#3a1a1c 5px,#2a1415 5px,#2a1415 10px); }
+  .ipc.bad .bar-row .ms { color:#ffa198; font-weight:500; }
+
+  .ipc .row3 { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; min-height:26px; }
+  .ipc .facts { font-size:11.5px; color:var(--dim); }
+  .ipc .acts { display:flex; gap:6px; }
+
+  /* ---------- 时间线 ---------- */
+  .timeline { display:flex; flex-direction:column; gap:0; max-height:250px; overflow:auto; }
+  .tl-item { display:flex; gap:12px; padding:8px 2px; border-bottom:1px dashed #1e2a39; align-items:flex-start; }
+  .tl-item:last-child { border-bottom:none; }
+  .tl-time { flex:0 0 86px; color:var(--dim); font-size:12px; font-family:Consolas,monospace; padding-top:1px; }
+  .tl-line { flex:0 0 10px; display:flex; flex-direction:column; align-items:center; padding-top:4px; }
+  .tl-dot { width:8px; height:8px; border-radius:50%; background:var(--acc); box-shadow:0 0 0 3px #1f6feb33; }
+  .tl-dot.man { background:var(--warn); box-shadow:0 0 0 3px #d2992233; }
+  .tl-body { flex:1; font-size:13px; }
+  .tl-body .arrow { color:var(--dim); margin:0 4px; }
+  .tl-body .newip { color:#7ee787; font-family:Consolas,monospace; }
+  .tl-body .oldip { color:var(--dim); font-family:Consolas,monospace; }
+  .empty { color:var(--dim); font-size:13px; padding:6px 2px; }
+
+  /* ---------- hosts ---------- */
+  pre { background:#0a0f15; border:1px solid var(--line); border-radius:9px; padding:10px 12px; font:12px/1.65 Consolas, ui-monospace, monospace; color:#9fb0c3; overflow:auto; margin:0; }
+  .fold summary { cursor:pointer; color:var(--dim); font-size:12.5px; padding:4px 0; user-select:none; }
+  .fold summary:hover { color:var(--txt); }
+  .foot { color:var(--dim2); font-size:12px; margin-top:18px; text-align:center; }
+  .errbox { color:#ffa198; padding:16px; }
+
+  /* ---------- 提示条 ---------- */
+  #toastWrap { position:fixed; right:20px; bottom:20px; display:flex; flex-direction:column; gap:8px; z-index:50; }
+  .toast { background:#1a2533; border:1px solid var(--line2); color:var(--txt); padding:10px 15px; border-radius:9px; font-size:13px; box-shadow:0 8px 24px #000a; animation: slidein .2s ease; max-width:340px; }
+  .toast.ok { border-color:#2ea04388; }
+  .toast.bad { border-color:#f8514988; }
+  @keyframes slidein { from { transform:translateY(8px); opacity:0 } to { transform:none; opacity:1 } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+      </div>
+      <div>
+        <h1>CC Switch IP Guard <span class="ver" id="ver">v?</span></h1>
+      </div>
+    </div>
+    <div class="steps" id="summary"></div>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+  <div id="main"><div class="card">加载中…</div></div>
+
+  <div class="foot">每 1.5 秒自动刷新 · 点击绿色 IP 卡片可手动固定，给守护进程一点时间（约 1~3 秒）完成探测并写入 hosts</div>
+</div>
+<div id="toastWrap"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let STATE = null;
+let selectedHost = localStorage.getItem('guard.selectedHost') || null;
+let busy = false;          // 正在执行操作（立即检测/固定/恢复自动）
+let pendingPin = null;     // 正在固定的 ip，按钮显示“切换中…”
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg, kind) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  $('toastWrap').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  if (d) return d + ' 天 ' + h + ' 小时';
+  if (h) return h + ' 小时 ' + m + ' 分';
+  if (m) return m + ' 分 ' + s + ' 秒';
+  return s + ' 秒';
+}
+function fmtClock(t) {
+  const d = new Date(t);
+  const p = (n) => String(n).padStart(2, '0');
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+function fmtDateTime(t) {
+  if (!t) return '-';
+  const d = new Date(t);
+  const p = (n) => String(n).padStart(2, '0');
+  return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+function ago(ts) {
+  if (!ts) return '-';
+  const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (s < 60) return s + ' 秒前';
+  if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
+  return Math.floor(s / 3600) + ' 小时前';
+}
+
+// ---------- 渲染 ----------
+function renderSummary(st) {
+  const e = st.elevated;
+  const runningSec = st.startedAt ? (Date.now() - new Date(st.startedAt).getTime()) / 1000 : 0;
+  $('ver').textContent = 'v' + (st.version || '?');
+  $('summary').innerHTML =
+    (e ? '<span class="pill ok"><i class="dot"></i>管理员权限 · 正在维护 hosts</span>'
+       : '<span class="pill bad"><i class="dot"></i>无管理员权限 · 只监测不改 hosts</span>') +
+    '<span class="pill acc live"><i class="dot"></i>运行中 ' + fmtDur(runningSec) + '</span>' +
+    '<span class="pill">已检测 ' + esc(st.tickCount || 0) + ' 轮</span>' +
+    '<span class="pill" title="' + esc((st.dnsServers || []).join(', ')) + '">DNS ' + esc((st.dnsServers || []).slice(0, 2).join(' / ') || '-') + '</span>' +
+    '<button class="primary" id="btnCheck" ' + (busy ? 'disabled' : '') + '>' + (busy ? '检测中…' : '立即检测一轮') + '</button>';
+  const b = $('btnCheck');
+  if (b) b.onclick = checkNow;
+}
+
+function renderTabs(st) {
+  const doms = st.domains || {};
+  const hosts = Object.keys(doms).sort((a, b) => (doms[b].active ? 1 : 0) - (doms[a].active ? 1 : 0) || a.localeCompare(b));
+  if (!hosts.includes(selectedHost)) selectedHost = hosts[0] || null;
+  if (!hosts.length) { $('tabs').innerHTML = ''; return hosts; }
+  $('tabs').innerHTML = hosts.map((h) => {
+    const d = doms[h];
+    const ok = d.healthyCount > 0;
+    const pin = d.pinnedIp ? '<b>' + esc(d.pinnedIp) + '</b>' : '<b class="none">未固定（无可用 IP）</b>';
+    return '<div class="tab ' + (h === selectedHost ? 'sel' : '') + '" data-host="' + esc(h) + '">' +
+      '<div class="t-top"><span class="t-name">' + esc(h) + '</span>' +
+      '<span class="tags">' + (d.active ? '<span class="tag acc">当前使用</span>' : '<span class="tag">备用</span>') +
+      (ok ? '<span class="tag ok">有效 ' + d.healthyCount + '/' + d.candidateCount + '</span>' : '<span class="tag bad">无可用 IP</span>') +
+      '</span></div>' +
+      '<div class="t-ip">固定 IP：' + pin + '</div>' +
+    '</div>';
+  }).join('');
+  $('tabs').querySelectorAll('.tab').forEach((el) => {
+    el.onclick = () => { selectedHost = el.dataset.host; localStorage.setItem('guard.selectedHost', selectedHost); render(STATE); };
+  });
+  return hosts;
+}
+
+function renderMain(st) {
+  const doms = st.domains || {};
+  const hosts = Object.keys(doms);
+  if (!hosts.length) {
+    $('main').innerHTML = '<div class="card errbox">暂无监控域名。请在桌面窗口点击「+ 添加域名」，或配置 config.json 的 domains。</div>';
+    return;
+  }
+  const host = selectedHost && doms[selectedHost] ? selectedHost : hosts[0];
+  const d = doms[host];
+  const cands = d.candidates || [];
+  const okC = cands.filter((c) => c.ok), badC = cands.filter((c) => !c.ok);
+  const total = cands.length || 1;
+  const ratio = okC.length / total;
+  const C = 2 * Math.PI * 46;
+  const dashOk = (C * ratio).toFixed(1);
+  const okCount = okC.length;
+
+  // ---- Hero ----
+  const pinCand = cands.find((c) => c.ip === d.pinnedIp);
+  const pinOk = !!(pinCand && pinCand.ok);
+  const pinMs = d.pinnedMs != null ? d.pinnedMs : (pinCand ? pinCand.ms : null);
+  const sinceTxt = d.pinnedSince ? fmtDateTime(d.pinnedSince) + '（已用 ' + fmtDur((Date.now() - new Date(d.pinnedSince).getTime()) / 1000) + '）' : '-';
+  const heroHtml =
+    '<div class="card hero">' +
+      '<div class="hero-left">' +
+        '<div class="label">直连 TLS 检测 · ' + (d.pinnedIp ? '已写入 hosts' : '未确认固定') + '</div>' +
+        (d.pinnedIp
+          ? '<div class="big-ip mono">' + esc(d.pinnedIp) + '</div>'
+          : '<div class="big-ip none">未固定 · ' + esc(d.note || '请检查检测结果') + '</div>') +
+        '<div class="hero-meta">' +
+          (d.pinnedIp
+            ? (pinOk ? '<span class="pill ok"><i class="dot"></i>当前有效 · ' + esc(pinMs != null ? pinMs + ' ms' : '测速中') + '</span>'
+                     : '<span class="pill bad"><i class="dot"></i>当前探测无效（保留使用中）</span>')
+            : '') +
+          (d.manual ? '<span class="pill warn">手动固定</span>' : '<span class="pill acc">自动选路</span>') +
+          (d.active ? '<span class="pill acc">CC Switch 正在使用</span>' : '<span class="pill">备用地址</span>') +
+        '</div>' +
+        '<div class="hero-sub">固定时间：' + esc(sinceTxt) + ' &nbsp;·&nbsp; 最近检测：' + esc(st.updatedAt ? ago(new Date(st.updatedAt).getTime()) : '-') +
+          (d.pinnedIp ? '<br>hosts 条目：<code>' + esc(d.pinnedIp) + ' ' + esc(host) + '</code>' : '') + '</div>' +
+        (d.routeSummary ? '<div class="hero-sub">' + esc(d.routeSummary) + '</div>' : '') +
+        (d.note ? '<div class="hero-sub" style="color:#e3b341">⚠ ' + esc(d.note) + '</div>' : '') +
+        '<div class="hero-actions">' +
+          (d.manual ? '<button id="btnAuto" ' + (busy ? 'disabled' : '') + '>恢复自动选路</button>' : '') +
+          '<span class="pill" title="' + esc((d.providers && d.providers.length ? d.providers : d.sources || []).join(' ｜ ')) + '">来源：' + esc((d.providers && d.providers.length ? d.providers : d.sources || []).slice(0, 2).join(' ｜ ') || host) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="donut-box">' +
+        '<div class="donut">' +
+          '<svg viewBox="0 0 120 120">' +
+            '<circle cx="60" cy="60" r="46" fill="none" stroke="#1e2a39" stroke-width="11"/>' +
+            '<circle cx="60" cy="60" r="46" fill="none" stroke="#f8514966" stroke-width="11" stroke-dasharray="' + C.toFixed(1) + ' ' + C.toFixed(1) + '"/>' +
+            (okCount ? '<circle cx="60" cy="60" r="46" fill="none" stroke="#3fb950" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + dashOk + ' ' + C.toFixed(1) + '"/>' : '') +
+          '</svg>' +
+          '<div class="center"><b>' + okCount + '/' + cands.length + '</b><span>IP 有效</span></div>' +
+        '</div>' +
+        '<div class="donut-legend">' +
+          '<span><i class="lg-dot" style="background:#3fb950"></i>有效 ' + okCount + '</span>' +
+          '<span><i class="lg-dot" style="background:#f85149"></i>无效 ' + badC.length + '</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  // ---- 候选卡片 ----
+  const maxMs = Math.max(1000, ...okC.map((c) => c.ms || 0));
+  const cardsHtml = cands.map((c) => {
+    const isSel = c.ip === d.pinnedIp;
+    const cls = 'ipc ' + (c.ok ? 'ok' : 'bad') + (isSel ? ' sel' : '');
+    let barCls = '';
+    if (c.ok) { if ((c.ms || 0) > 1000) barCls = 'slow'; else if ((c.ms || 0) > 400) barCls = 'mid'; }
+    const w = c.ok ? Math.max(6, Math.min(100, Math.round(((c.ms || 0) / maxMs) * 100))) : 100;
+    let action = '';
+    if (c.ok && !isSel) {
+      action = '<button class="sm" data-pin="' + esc(c.ip) + '" ' + (busy || pendingPin ? 'disabled' : '') + '>' + (pendingPin === c.ip ? '切换中…' : '设为固定') + '</button>';
+    } else if (c.ok && isSel) {
+      action = '<span class="tag acc">✓ 当前选中</span>';
+    } else {
+      action = '<span class="tag bad">不可用</span>';
+    }
+    const facts = c.ok
+      ? '综合耗时 ' + (c.score ?? c.ms) + ' ms · 检测于 ' + ago(c.checkedAt)
+      : '连续失败 ' + (c.failStreak || 0) + ' 次（' + (c.error || '探测失败') + '） · ' + ago(c.checkedAt);
+    return '<div class="' + cls + '">' +
+      '<div class="row1">' +
+        '<span class="ip">' + esc(c.ip) + '</span>' +
+        '<span class="tags">' + (c.ok ? '<span class="tag ok">有效</span>' : '<span class="tag bad">无效</span>') + '</span>' +
+      '</div>' +
+      '<div class="bar-row">' +
+        '<div class="bar"><i class="' + barCls + '" style="width:' + w + '%"></i></div>' +
+        '<span class="ms">' + (c.ok ? esc(c.ms != null ? c.ms + ' ms' : '-') : '超时/失败') + '</span>' +
+      '</div>' +
+      '<div class="row3"><span class="facts">' + esc(facts) + '</span><span class="acts">' + action + '</span></div>' +
+    '</div>';
+  }).join('');
+
+  // ---- 时间线 ----
+  const hist = (st.history || []).filter((e) => e.host === host).slice().reverse();
+  const tl = hist.length ? hist.map((e) => {
+    const man = /手动/.test(e.reason || '');
+    const fromTo = (e.from ? '<span class="oldip">' + esc(e.from) + '</span><span class="arrow">→</span>' : '') +
+      (e.to ? '<span class="newip">' + esc(e.to) + '</span>' : '') +
+      (e.ms != null ? ' <span style="color:var(--dim)">(' + esc(e.ms) + ' ms)</span>' : '');
+    return '<div class="tl-item">' +
+      '<span class="tl-time" title="' + esc(fmtDateTime(e.time)) + '">' + esc(fmtClock(e.time)) + '</span>' +
+      '<span class="tl-line"><span class="tl-dot ' + (man ? 'man' : '') + '"></span></span>' +
+      '<span class="tl-body">' + fromTo +
+        ' <span class="tag ' + (man ? 'warn' : '') + '" style="margin-left:6px">' + esc(e.reason || '切换') + '</span>' +
+      '</span>' +
+    '</div>';
+  }).join('') : '<div class="empty">暂无切换记录（IP 变化时会自动记录在这里）</div>';
+
+  const hostsBlock = (st.hostsBlock && st.hostsBlock.length) ? st.hostsBlock.join('\n') : '(空)';
+
+  $('main').innerHTML =
+    heroHtml +
+    '<div class="sec-head">' +
+      '<div class="sec-title">候选 IP 一览 <span class="cnt">共 ' + cands.length + ' 个 · 有效 ' + okC.length + ' · 无效 ' + badC.length + '</span></div>' +
+      '<div class="legend">' +
+        '<span><i class="lg-dot" style="background:#3fb950"></i>有效</span>' +
+        '<span><i class="lg-dot" style="background:#f85149"></i>无效</span>' +
+        '<span><span class="pin-demo"></span>当前选中</span>' +
+      '</div>' +
+    '</div>' +
+    (cands.length ? '<div class="grid">' + cardsHtml + '</div>' : '<div class="card empty">还没有解析到候选 IP（DNS 查询中或失败）</div>') +
+    '<div class="sec-head"><div class="sec-title">固定 IP 切换记录 <span class="cnt">' + hist.length + ' 条</span></div></div>' +
+    '<div class="card"><div class="timeline">' + tl + '</div></div>' +
+    '<div class="card" style="margin-top:14px"><details class="fold"><summary>hosts 自动维护区块（' + (st.hostsBlock || []).length + ' 条）</summary><pre id="hostsBlock" style="margin-top:8px">' + esc(hostsBlock) + '</pre></details></div>';
+
+  // 事件绑定
+  $('main').querySelectorAll('[data-pin]').forEach((b) => {
+    b.onclick = (ev) => { ev.stopPropagation(); pinIp(host, b.dataset.pin); };
+  });
+  const ab = $('btnAuto');
+  if (ab) ab.onclick = () => setAuto(host);
+}
+
+function render(st) {
+  STATE = st;
+  renderSummary(st);
+  renderTabs(st);
+  renderMain(st);
+}
+
+// ---------- 操作 ----------
+async function refresh() {
+  try {
+    const r = await fetch('/api/state', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    render(await r.json());
+  } catch (e) {
+    $('summary').innerHTML = '<span class="pill bad"><i class="dot"></i>无法连接守护进程</span>';
+    $('main').innerHTML = '<div class="card errbox">无法连接守护进程（127.0.0.1:17891）：' + esc(e.message || e) + '<br>请确认 CCSwitchIpGuard.exe 正在运行（可双击 exe 启动）。</div>';
+  }
+}
+
+async function checkNow() {
+  if (busy) return;
+  busy = true; renderSummary(STATE);
+  try {
+    const r = await fetch('/api/check');
+    const j = await r.json();
+    if (!j.ok) toast('检测失败：' + (j.error || '未知错误'), 'bad');
+    else toast('已完成一轮检测', 'ok');
+  } catch (e) { toast('检测失败：' + (e.message || e), 'bad'); }
+  busy = false;
+  await refresh();
+}
+
+async function pinIp(host, ip) {
+  if (busy || pendingPin) return;
+  pendingPin = ip; renderMain(STATE);
+  try {
+    const r = await fetch('/api/pin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ host, ip }) });
+    const j = await r.json();
+    if (j.ok) toast('已把 ' + ip + ' 设为固定 IP，写入 hosts', 'ok');
+    else toast('设置失败：' + (j.error || '未知错误'), 'bad');
+  } catch (e) { toast('设置失败：' + (e.message || e), 'bad'); }
+  pendingPin = null;
+  await refresh();
+}
+
+async function setAuto(host) {
+  if (busy) return;
+  busy = true; renderMain(STATE);
+  try {
+    const r = await fetch('/api/auto', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ host }) });
+    const j = await r.json();
+    if (j.ok) toast('已恢复自动选路', 'ok');
+    else toast('操作失败：' + (j.error || '未知错误'), 'bad');
+  } catch (e) { toast('操作失败：' + (e.message || e), 'bad'); }
+  busy = false;
+  await refresh();
+}
+
+refresh();
+setInterval(() => { if (!busy && !pendingPin) refresh(); }, 1500);
+</script>
+</body>
+</html>

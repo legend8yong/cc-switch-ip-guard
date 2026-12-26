@@ -1,0 +1,30 @@
+CC Switch IP Guard 非商业使用许可
+CC Switch IP Guard Non-Commercial License
+
+版权所有 (c) 2026 CC Switch IP Guard。保留所有未明确授予的权利。
+本许可自项目 v1.8.1 起适用于附有本许可的源代码、文档、安装包和便携版中由本项目权利人享有权利的部分。
+
+1. 非商业使用
+权利人授予您非独占、不可转让的许可，允许您出于非商业目的查看、下载、复制、安装、运行、研究和修改本软件。您可以在 GitHub 上创建分支副本（Fork），并为本项目提交非商业性质的改进。个人非商业使用以及不以商业利益为目的的学习、教学和研究均在许可范围内。
+
+2. 禁止商用
+本许可不授予任何商业使用权。不得将本软件或其修改版本直接或间接用于获取商业利益或支持经营活动，包括但不限于以下情形：
+（1）企业或其他经营者为内部业务、生产、研发、运营或客户服务而部署或使用；
+（2）销售、出租、付费分发、转售，或将本软件集成、捆绑到商业产品或服务中；
+（3）利用本软件提供收费托管、咨询、运维或其他有偿服务。
+单独提供本软件时不收费，不代表相关商业用途获得许可。
+
+3. 版权与分发
+复制或修改本软件时须保留版权声明及完整许可文本，修改者应标明修改内容。本许可不允许在上述授权范围外再分发或再许可本软件。依法不得排除的权利及 GitHub 服务条款允许的站内操作不受本许可限制。
+
+4. 第三方组件
+第三方组件适用其各自的许可。本许可不改变您依据那些许可独立享有的权利。随发行包提供的 Node.js 及其所含依赖的声明见 LICENSE-Node.txt。
+
+5. 使用风险与免责声明
+本软件按现状提供，不附带任何明示或默示的担保。软件会修改本机 hosts 文件，可能与其他网络工具或网络策略冲突。使用前请评估风险并备份相关文件。在适用法律允许的范围内，权利人不承担因使用或无法使用本软件造成的损失。
+
+6. 终止及适用法律
+违反本许可时，本许可授予的权利终止，您应停止未经授权的使用。本许可适用中华人民共和国法律。部分条款无效不影响其他条款的效力。
+
+English summary
+Non-commercial use only. You may study, run and modify this software for non-commercial purposes, fork it on GitHub and contribute improvements. Commercial use, including internal business operations, integration into commercial products and paid services, is prohibited under this license. Keep the copyright notice and full license with copies and identify modifications. Third-party components retain their own licenses. The Chinese terms above govern.

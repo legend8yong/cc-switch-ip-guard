@@ -1,0 +1,18 @@
+# Build outputs
+/dist/
+*.exe
+*.zip
+*.log
+*.log.old
+/guard-state.json.tmp
+*.lnk
+
+# Local runtime state and credentials
+/domains.json
+/guard-state.json
+/.app-window/
+.env
+.env.*
+*.key
+*.pem
+*.pfx

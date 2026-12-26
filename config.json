@@ -1,0 +1,32 @@
+{
+  "autoDiscover": true,
+  "domains": [],
+  "dohFallback": true,
+  "apiDiagnostics": true,
+  "proxyDiagnostics": true,
+  "apiPath": "/v1/models",
+  "apiPaths": {},
+  "intervalMs": 10000,
+  "quickScanMs": 2000,
+  "probeTimeoutMs": 2500,
+  "probePort": 443,
+  "dashboardPort": 17891,
+  "dnsQueriesPerTick": 6,
+  "dnsServers": [],
+  "extraDnsServers": ["223.5.5.5", "119.29.29.29"],
+  "autoNetworkSwitch": true,
+  "netWatchMs": 2000,
+  "fastRetryMs": 3000,
+  "hysteresisRatio": 0.35,
+  "hysteresisMs": 60,
+  "skipDomains": [
+    "openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com",
+    "anthropic.com", "claude.ai", "claudeusercontent.com",
+    "googleapis.com", "google.com", "gstatic.com",
+    "github.com", "githubusercontent.com", "githubcopilot.com",
+    "deepseek.com", "moonshot.cn", "moonshot.ai", "bigmodel.cn",
+    "minimaxi.com", "aliyuncs.com", "volces.com", "x.ai", "groq.com",
+    "openrouter.ai", "together.xyz", "fireworks.ai", "huggingface.co",
+    "azure.com", "cloudflare.com"
+  ]
+}
