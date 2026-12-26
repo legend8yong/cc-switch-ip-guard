@@ -1,5 +1,7 @@
 # HTTPS Host Selector
 
+**Platform quotas** — The desktop 平台额度 button reads local CC Switch Claude, Claude Desktop and Codex HTTPS profiles, including inactive ones. It sends each configured Bearer key only to its own origin at `/api/usage/token/` and reads public unit metadata at `/api/status`. Verify trusted origins before use. No redirects, background polling or dashboard storage. Unlimited keys do not imply unlimited account funds.
+
 An independent Windows utility, unaffiliated with and not endorsed by the CC Switch project, Anthropic or OpenAI. Third-party names describe compatibility only. Existing executable names, scheduled task identifiers and hosts markers are retained for upgrades.
 
 > **Non-commercial use only.** This includes personal study and non-commercial research. Internal business use, integration into commercial products and paid services are prohibited under the [license](LICENSE.txt).

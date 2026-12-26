@@ -1,14 +1,14 @@
-﻿# HTTPS 域名选路助手 - 发布打包脚本（v1.10.0，普通用户可打包）
+﻿# HTTPS 域名选路助手 - 发布打包脚本（v1.11.0，普通用户可打包）
 #   1) 生成应用图标 app.ico
 #   2) 编译原生界面 CCSwitchIpGuardUi.exe（带图标）
 #   3) Node SEA 打包守护主程序 CCSwitchIpGuard.exe
 #   4) 编译 Uninstall.exe（安装态卸载器）与 Setup 安装程序（内嵌全部组件）
-#   5) 产出 dist\HTTPSHostSelector-Setup-1.10.0.exe 与 dist\HTTPSHostSelector-1.10.0-portable.zip
+#   5) 产出 dist\HTTPSHostSelector-Setup-1.11.0.exe 与 dist\HTTPSHostSelector-1.11.0-portable.zip
 # 日志写入同目录 release-build.log
 $ErrorActionPreference = 'Stop'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $logFile = Join-Path $dir 'release-build.log'
-$ver = '1.10.0'
+$ver = '1.11.0'
 
 function Log($msg) {
   $line = "$(Get-Date -Format o)  $msg"
@@ -100,7 +100,10 @@ try {
   if ((& $node -p "process.arch") -ne 'x64') { throw '请使用 Windows x64 版 Node.js' }
   $stage = Join-Path $env:TEMP ('ccguard_build_' + [guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Path $stage | Out-Null
-  Copy-Item (Join-Path $dir 'guard.js') (Join-Path $stage 'guard.js')
+  $guardText = [IO.File]::ReadAllText((Join-Path $dir 'guard.js')) -replace '^#![^\n]*\n',''
+  $quotaText = [IO.File]::ReadAllText((Join-Path $dir 'quota.js'))
+  $bundle = "'use strict';`nif (process.argv.includes('--quota-json')) {`n" + $quotaText + "`n} else {`n" + $guardText + "`n}"
+  [IO.File]::WriteAllText((Join-Path $stage 'guard.js'), $bundle, [Text.UTF8Encoding]::new($false))
   Set-Content (Join-Path $stage 'sea-config.json') '{"main":"guard.js","output":"sea-prep.blob","disableExperimentalSEAWarning":true,"useSnapshot":false,"useCodeCache":false}' -Encoding ascii
   Push-Location $stage
   $ErrorActionPreference = 'Continue'

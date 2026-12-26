@@ -254,6 +254,7 @@ class Hit
         public event Action<string, bool> EnableClicked;     // host, enabled
         public event Action AddDomainClicked;
         public event Action<string> RemoveDomainClicked;     // host
+        public event Action QuotaClicked;
         public event Action SettingsClicked;
 
         // Board coordinates are scaled once by the graphics transform.
@@ -383,6 +384,7 @@ class Hit
                 Invalidate(); return;
             }
             if (key == "check") { if ((st==null || !st.paused) && !busy && CheckClicked != null) CheckClicked(); return; }
+            if (key == "quota") { if (QuotaClicked != null) QuotaClicked(); return; }
             if (key == "settings") { if (SettingsClicked != null) SettingsClicked(); return; }
             if (st!=null && st.paused && key!="settings") return;
             if (key == "add") { if (AddDomainClicked != null) AddDomainClicked(); return; }
@@ -930,6 +932,8 @@ class Hit
             float stw = Gfx.TW(g, stTxt, fBody) + 24f;
             rx -= stw;
             DrawButton(g, fixedHits, stTxt, rx, by, bh, false, true, "settings", fBody);
+            rx -= Gfx.TW(g, "平台额度", fBody) + 34f;
+            DrawButton(g, fixedHits, "平台额度", rx, by, bh, false, true, "quota", fBody);
             rx -= 18f;
 
             if (st != null)
@@ -951,7 +955,7 @@ class Hit
                 {
                     string ago = "最近检测 " + Ago(new DateTimeOffset(ParseIso(st.updatedAt)).ToUnixTimeMilliseconds());
                     float aw = Gfx.TW(g, ago, fSmall);
-                    Gfx.TR(g, ago, fSmall, P.Dim, rx, by + 7f);
+                    if (rx - aw > tw + 90f) Gfx.TR(g, ago, fSmall, P.Dim, rx, by + 7f);
                 }
             }
         }
@@ -1419,6 +1423,119 @@ class Hit
     }
 
     // ---------------- 主窗口 ----------------
+    sealed class QuotaDialog : Form
+    {
+        public class Row
+        {
+            public string origin { get; set; }
+            public string clients { get; set; }
+            public string value { get; set; }
+            public string detail { get; set; }
+        }
+        readonly Panel list = new Panel();
+        readonly Label status = new Label();
+        readonly Button refresh = new Button();
+        readonly Font title = new Font("Microsoft YaHei UI", 12, FontStyle.Bold);
+        readonly Font body = new Font("Microsoft YaHei UI", 10);
+
+        public QuotaDialog()
+        {
+            Text = "平台额度";
+            Font = body;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            AutoScaleDimensions = new SizeF(96,96);
+            ClientSize = new Size(760,430);
+            StartPosition = FormStartPosition.CenterParent;
+            BackColor = P.Bg;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = MinimizeBox = false;
+            Controls.Add(new Label { Text="CC Switch  ·  平台额度", Font=title, ForeColor=P.Ink, Bounds=new Rectangle(22,18,520,32) });
+            Controls.Add(new Label { Text="只向已配置的 HTTPS 平台查询。相同站点和密钥合并显示。", ForeColor=P.Dim, Bounds=new Rectangle(22,53,700,27) });
+            refresh.Text = "刷新额度";
+            refresh.Bounds = new Rectangle(618,18,118,36);
+            refresh.BackColor = P.Ink;
+            refresh.ForeColor = Color.White;
+            refresh.FlatStyle = FlatStyle.Flat;
+            refresh.Click += async delegate { await LoadQuota(); };
+            Controls.Add(refresh);
+            list.Bounds = new Rectangle(22,92,716,284);
+            list.AutoScroll = true;
+            Controls.Add(list);
+            status.Bounds = new Rectangle(22,389,716,30);
+            status.ForeColor = P.Dim;
+            Controls.Add(status);
+            Shown += async delegate { await LoadQuota(); };
+        }
+
+        static Row[] Fetch()
+        {
+            string exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"CCSwitchIpGuard.exe");
+            var start = new System.Diagnostics.ProcessStartInfo(exe,"--quota-json") {
+                UseShellExecute=false, CreateNoWindow=true, RedirectStandardOutput=true,
+                RedirectStandardError=true, StandardOutputEncoding=Encoding.UTF8
+            };
+            using (var p = System.Diagnostics.Process.Start(start))
+            {
+                p.BeginErrorReadLine();
+                var output = p.StandardOutput.ReadToEndAsync();
+                if (!p.WaitForExit(35000)) { p.Kill(); throw new TimeoutException(); }
+                if (p.ExitCode != 0) throw new IOException();
+                return new JavaScriptSerializer().Deserialize<Row[]>(output.Result);
+            }
+        }
+
+        async Task LoadQuota()
+        {
+            refresh.Enabled = false;
+            status.Text = "正在查询平台额度…";
+            try
+            {
+                Row[] rows = await Task.Run(() => Fetch());
+                if (IsDisposed) return;
+                ShowRows(rows);
+            }
+            catch (Exception)
+            {
+                if (!IsDisposed) status.Text = "查询失败，未更新。请检查 CC Switch 是否已配置，稍后再试。";
+            }
+            finally { if (!IsDisposed) refresh.Enabled = true; }
+        }
+
+        void ShowRows(Row[] rows)
+        {
+            list.AutoScrollPosition = Point.Empty;
+            while (list.Controls.Count > 0) list.Controls[0].Dispose();
+            int y = 0;
+            float scale = list.Width / 716f;
+            foreach (Row row in rows)
+            {
+                Uri site;
+                if (!Uri.TryCreate(row.origin,UriKind.Absolute,out site) || site.Scheme != "https" || site.UserInfo.Length != 0) continue;
+                var card = new Panel { BackColor=P.Panel, Bounds=new Rectangle(0,y,690,124) };
+                card.Controls.Add(new Label { Text=site.Authority, Font=title, ForeColor=P.Ink, AutoEllipsis=true, Bounds=new Rectangle(16,12,510,29) });
+                card.Controls.Add(new Label { Text=row.clients, ForeColor=P.Dim, Bounds=new Rectangle(16,46,332,26) });
+                card.Controls.Add(new Label { Text=row.value, AutoEllipsis=true, ForeColor=P.Ink, Font=title, TextAlign=ContentAlignment.MiddleRight, Bounds=new Rectangle(348,40,324,34) });
+                card.Controls.Add(new Label { Text=row.detail, AutoEllipsis=true, ForeColor=P.Dim, Bounds=new Rectangle(16,85,660,30) });
+                var link = new LinkLabel { Text="打开平台 ↗", LinkColor=P.Acc, Bounds=new Rectangle(577,12,100,27) };
+                link.Click += delegate {
+                    try { System.Diagnostics.Process.Start(site.GetLeftPart(UriPartial.Authority)); }
+                    catch { status.Text = "无法打开浏览器，请手动访问平台。"; }
+                };
+                card.Controls.Add(link);
+                card.Scale(new SizeF(scale,scale));
+                list.Controls.Add(card);
+                y += 136;
+            }
+            status.Text = rows.Length == 0 ? "未找到支持的 Claude、Claude Desktop 或 Codex HTTPS 密钥配置。"
+                : "共 " + rows.Length + " 项   ·   查询于 " + DateTime.Now.ToString("HH:mm:ss") + "   ·   令牌不限额时，实际可用量仍受账户余额限制。";
+        }
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing) { title.Dispose(); body.Dispose(); }
+        }
+    }
+
     class MainForm : Form
     {
         const string BaseUrl = "http://127.0.0.1:17891";
@@ -1454,6 +1571,7 @@ class Hit
             board.EnableClicked += delegate (string h, bool en) { DoEnable(h, en); };
             board.RemoveDomainClicked += delegate (string h) { DoRemove(h); };
             board.AddDomainClicked += delegate { ShowAddDialog(); };
+            board.QuotaClicked += delegate { using (var dlg = new QuotaDialog()) dlg.ShowDialog(this); };
             board.SettingsClicked += delegate { ShowSettings(); };
             timer.Interval = 1500;
             timer.Tick += delegate { if (!busy && pinning == null) RefreshAsync(); };

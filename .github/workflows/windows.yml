@@ -26,6 +26,8 @@ jobs:
           node --check guard.js
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node network.test.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node quota.test.js
       - name: Build Windows packages
         shell: powershell
         run: .\build-release.ps1
